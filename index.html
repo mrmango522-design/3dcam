@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisionLogic 小學 AI 鏡頭邏輯學習平台</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<style>
+:root{
+  --bg:#eef3ff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;
+  --in:#0ea5e9;--logic:#f59e0b;--out:#10b981;
+  --ev:#ffab19;--cond:#38b6e0;--act:#9966ff;--var:#ff8c1a;--snd:#cf63cf;--dev:#5b8def;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"PingFang HK","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+
+/* ---------- top bar ---------- */
+#topbar{height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(90deg,#1e3a8a,#4338ca 60%,#7c3aed);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(30,58,138,.3)}
+.logo{font-weight:900;font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.logo small{font-weight:500;font-size:12px;opacity:.8}
+#lvTitle{font-weight:700;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
+.tb-btn:hover{background:rgba(255,255,255,.28)}
+#badgeBar{display:flex;gap:6px;font-size:20px}
+#badgeBar span{filter:grayscale(1) opacity(.35)}
+#badgeBar span.on{filter:none}
+
+/* ---------- home ---------- */
+#home{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.hero{background:linear-gradient(135deg,#1e3a8a,#6d28d9);color:#fff;border-radius:24px;padding:32px 36px;display:flex;gap:28px;align-items:center;box-shadow:0 10px 30px rgba(67,56,202,.3)}
+.hero h1{margin:0 0 8px;font-size:30px;line-height:1.3}
+.hero p{margin:6px 0;opacity:.92;line-height:1.7}
+.hero .avatars{display:flex;gap:10px;flex-shrink:0}
+.hero .avatars svg{width:110px;height:110px;background:rgba(255,255,255,.12);border-radius:22px;padding:6px}
+h2.sec{margin:34px 0 14px;font-size:22px;display:flex;align-items:center;gap:10px}
+h2.sec .act{font-size:13px;background:#c7d2fe;color:#3730a3;padding:3px 10px;border-radius:999px}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(15,23,42,.06);border:1px solid var(--line)}
+.npc{display:flex;gap:14px;align-items:flex-start}
+.npc svg{width:72px;height:72px;flex-shrink:0}
+.npc h3{margin:0 0 4px;font-size:16px}
+.npc p{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+.zonecard{border-top:6px solid}
+.zonecard h3{margin:0 0 6px;font-size:16px}
+.zonecard .pct{font-size:28px;font-weight:900}
+.zonecard p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.lv{cursor:pointer;position:relative;transition:transform .15s,box-shadow .15s;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.lv:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(15,23,42,.12)}
+.lv .ico{font-size:40px}
+.lv .num{font-size:12px;font-weight:700;color:#6366f1}
+.lv h3{margin:0;font-size:17px}
+.lv .sub{font-size:13px;color:var(--muted)}
+.lv .concept{font-size:12px;color:#475569;line-height:1.6;flex:1}
+.lv .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.lv.locked{cursor:not-allowed;opacity:.55}
+.lv.locked::after{content:"🔒";position:absolute;top:14px;right:16px;font-size:22px}
+.lv.done::after{content:"✅";position:absolute;top:14px;right:16px;font-size:22px}
+.sandboxcard{display:flex;gap:20px;align-items:center;min-height:auto}
+.sandboxcard .ico{font-size:56px}
+table.appx{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14px}
+table.appx th,table.appx td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.appx th{background:#eef2ff;color:#3730a3}
+.teacher{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px;color:var(--muted)}
+.switch{position:relative;width:46px;height:26px;background:#cbd5e1;border-radius:999px;cursor:pointer;transition:.2s;border:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#22c55e}.switch.on::after{left:23px}
+
+/* ---------- level view ---------- */
+#levelView{height:calc(100vh - 56px);display:flex;flex-direction:column;padding:10px;gap:10px}
+#dialog{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:8px 14px;border:1px solid var(--line);box-shadow:0 3px 10px rgba(15,23,42,.05);min-height:76px}
+#dlgAvatar svg{width:60px;height:60px}
+.dlg-body{flex:1;min-width:0}
+.dlg-name{font-size:13px;font-weight:800;color:#4338ca}
+.dlg-text{font-size:15px;line-height:1.6}
+#dlgNext{border:none;background:#4338ca;color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;white-space:nowrap}
+#workspace{flex:1;min-height:0;display:grid;grid-template-columns:45fr 30fr 25fr;gap:10px}
+.panel{background:#fff;border-radius:16px;border:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden;box-shadow:0 3px 10px rgba(15,23,42,.05)}
+.phead{padding:9px 12px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.tag{font-size:11px;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700}
+.tag.in{background:var(--in)}.tag.logic{background:var(--logic)}.tag.out{background:var(--out)}
+#pIn{border-top:5px solid var(--in)}#pLogic{border-top:5px solid var(--logic)}#pOut{border-top:5px solid var(--out)}
+.pbody{flex:1;overflow:auto;padding:10px 12px}
+#pIn .pbody{display:flex;flex-direction:column;gap:8px}
+#toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tool{border:2px solid var(--line);background:#f8fafc;border-radius:10px;padding:5px 9px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;color:#334155}
+.tool:hover{border-color:#93c5fd}
+.tool.on{background:#dbeafe;border-color:#3b82f6;color:#1d4ed8}
+.tool.pulse{animation:toolPulse 1s infinite}
+@keyframes toolPulse{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.6)}50%{box-shadow:0 0 0 6px rgba(59,130,246,0)}}
+.spacer{flex:1}
+.runbtn{border:none;border-radius:10px;padding:7px 14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 3px 0 #15803d}
+.runbtn:disabled{opacity:.5;cursor:default}
+.resetbtn{border:none;border-radius:10px;padding:7px 12px;font-weight:700;background:#e2e8f0;color:#334155}
+.stage-wrap{position:relative;border-radius:12px;overflow:hidden;background:#0f172a;flex-shrink:0}
+#stage{display:block;width:100%;height:auto;touch-action:none}
+#stage3d{display:block;width:100%;touch-action:none}
+.stage-wrap canvas.draw{cursor:crosshair}.stage-wrap canvas.grab{cursor:grab}
+#selBox{position:absolute;border:2px dashed #f59e0b;background:rgba(245,158,11,.15);pointer-events:none}
+#flash3d{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#pop3d{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:rgba(220,38,38,.92);color:#fff;font-weight:900;font-size:20px;padding:8px 22px;border-radius:999px;pointer-events:none;white-space:nowrap}
+#camCtl{position:absolute;right:8px;bottom:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+#camCtl button{border:none;background:rgba(15,23,42,.72);color:#fff;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700}
+#camCtl button:hover{background:rgba(37,99,235,.85)}
+#camCtl button.on{background:#2563eb}
+#labelPop{position:absolute;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:8px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#labelPop .t{font-size:12px;color:var(--muted);font-weight:700}
+#labelPop button{border:none;border-radius:8px;padding:6px 12px;font-weight:700;color:#fff}
+#banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(15,23,42,.78);color:#fff;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}
+#extraBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+#extraBar input[type=text]{flex:1;min-width:220px;border:2px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
+#extraBar select{border:2px solid var(--line);border-radius:8px;padding:5px;font:inherit;font-size:12px}
+.hintline{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* logic */
+.sub{font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 6px;letter-spacing:.5px}
+#stepsBox{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:6px 10px;font-size:13px}
+#stepsBox summary{font-weight:800;cursor:pointer;color:#b45309}
+#steps{margin:6px 0 2px;padding-left:4px;list-style:none}
+#steps li{padding:3px 0 3px 24px;position:relative;line-height:1.5;color:#475569}
+#steps li::before{content:"○";position:absolute;left:4px;color:#d97706;font-weight:900}
+#steps li.ok{color:#15803d}
+#steps li.ok::before{content:"✔";color:#16a34a}
+#palette{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:700;color:#fff;padding:5px 9px;border-radius:8px;cursor:grab;user-select:none;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.chip:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.k-event{background:var(--ev)}.k-cond{background:var(--cond)}.k-action{background:var(--act)}
+.t-counter{background:var(--var)}.t-sound{background:var(--snd)}.t-device,.t-microbit{background:var(--dev)}
+.rule{border:2px dashed #e2e8f0;border-radius:14px;padding:8px;margin:8px 0;background:#f8fafc;transition:border-color .15s}
+.rule.active{border-color:#f59e0b;background:#fffbeb}
+.rule.drop{border-color:#22c55e;background:#f0fdf4}
+.rule-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#92400e;margin-bottom:4px}
+.rule-head button{border:none;background:none;color:#94a3b8;font-size:16px}
+.blk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:7px 26px 7px 10px;border-radius:8px;color:#fff;font-size:13px;font-weight:700;margin:4px 0;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.18);line-height:1.8}
+.blk.k-event{border-radius:16px 16px 8px 8px}
+.blk.k-cond{margin-left:12px}
+.blk.k-action{margin-left:24px}
+.blk .kt{font-size:11px;background:rgba(0,0,0,.18);padding:0 6px;border-radius:6px}
+.blk select{border:none;border-radius:10px;padding:2px 6px;font:inherit;font-size:12px;color:#1e293b;background:#fff;max-width:200px}
+.blk select.blank{outline:2px dashed #ef4444;outline-offset:1px;animation:blink 1s infinite}
+@keyframes blink{50%{outline-color:transparent}}
+.blk .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,.2);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;padding:0}
+.placeholder{margin-left:24px;font-size:12px;color:#94a3b8;border:2px dashed #cbd5e1;border-radius:8px;padding:6px 10px}
+.note{margin-left:24px;font-size:11px;color:#7c3aed;font-weight:700}
+#addRule{border:2px dashed #cbd5e1;background:none;border-radius:10px;padding:6px;width:100%;font-weight:700;color:#64748b}
+#monitor{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;background:#0f172a;color:#a5f3fc;padding:8px 10px;border-radius:10px;font-family:ui-monospace,Menlo,monospace}
+#monitor .k{color:#94a3b8}
+.norules{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;color:#1e3a8a}
+#blocky{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;border-top:1px solid var(--line);background:#fafaff}
+#blocky svg{width:56px;height:56px;flex-shrink:0;animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+#blockyBubble{flex:1;background:#fff;border:2px solid #c4b5fd;border-radius:14px 14px 14px 4px;padding:8px 10px;font-size:13px;line-height:1.6;color:#4c1d95;min-height:40px}
+#blockyBubble.pop{animation:pop .35s}
+#blockyBubble.sad{border-color:#fca5a5;color:#991b1b;background:#fff1f2}
+#blockyBubble.happy{border-color:#86efac;color:#14532d;background:#f0fdf4}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* output */
+#counters{display:grid;grid-template-columns:1fr;gap:8px}
+.counter{background:#0f172a;border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border:3px solid #334155}
+.counter .cname{color:#cbd5e1;font-size:13px;font-weight:700}
+.counter .cval{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:900;color:#fbbf24;text-shadow:0 0 12px rgba(251,191,36,.6)}
+.counter.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.06);border-color:#fbbf24}}
+.speaker{margin-top:10px;display:flex;align-items:center;gap:10px;background:#f1f5f9;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700}
+.speaker .ic{font-size:26px}
+.speaker.playing .ic{animation:shake .25s 4}
+@keyframes shake{25%{transform:rotate(-12deg) scale(1.15)}75%{transform:rotate(12deg) scale(1.15)}}
+.device{margin-top:10px;display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.device.col{flex-direction:column;align-items:stretch}
+.dv-name{font-size:12px;color:var(--muted);font-weight:700}
+.device b{font-size:15px}
+.bigicon{font-size:34px;line-height:1}
+.lamp{width:30px;height:30px;border-radius:50%;background:#cbd5e1;flex-shrink:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.lamp.g{background:#22c55e;box-shadow:0 0 14px #22c55e}.lamp.y{background:#facc15;box-shadow:0 0 14px #facc15}.lamp.r{background:#ef4444;box-shadow:0 0 14px #ef4444}
+.lamp.blinkr{animation:blinkr .4s infinite}
+@keyframes blinkr{0%,100%{background:#ef4444;box-shadow:0 0 18px #ef4444}50%{background:#7f1d1d;box-shadow:none}}
+.tl{display:flex;flex-direction:column;gap:4px;background:#1e293b;padding:5px;border-radius:10px}
+.tl i{width:20px;height:20px;border-radius:50%;background:#334155;display:block}
+.tl i.r{background:#ef4444;box-shadow:0 0 10px #ef4444}.tl i.y{background:#facc15;box-shadow:0 0 10px #facc15}.tl i.g{background:#22c55e;box-shadow:0 0 10px #22c55e}
+.snaps{display:flex;flex-direction:column;gap:4px;font-size:12px;max-height:120px;overflow:auto}
+.snaps div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.check{list-style:none;margin:4px 0 0;padding:0;font-size:12px;line-height:1.6}
+.check li{padding-left:22px;position:relative;margin:3px 0}
+.check li::before{content:"⬜";position:absolute;left:0}
+.check li.ok{color:#15803d;font-weight:700}
+.check li.ok::before{content:"✅"}
+.paybtn{border:none;border-radius:8px;padding:6px 10px;font-weight:700;color:#fff;background:#2563eb;margin-right:6px}
+.paybtn.alt{background:#64748b}
+.screen{background:#0f172a;color:#4ade80;font-family:ui-monospace,Menlo,monospace;border-radius:8px;padding:8px;font-size:14px;min-height:36px}
+.screen.alert{color:#fca5a5;animation:blinkbg .5s infinite}
+@keyframes blinkbg{50%{background:#7f1d1d}}
+#mbPanel{margin-top:12px;border:2px dashed #cbd5e1;border-radius:12px;padding:10px;font-size:12px;color:var(--muted)}
+#mbPanel b{color:#334155}
+#mbPanel pre{background:#0f172a;color:#e2e8f0;padding:8px;border-radius:8px;font-size:11px;overflow:auto;margin:6px 0 0}
+#mbLog{font-family:ui-monospace,Menlo,monospace;color:#0369a1;margin-top:6px;max-height:60px;overflow:auto}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+.mbox{background:#fff;border-radius:24px;padding:28px 32px;max-width:560px;width:92%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .4s}
+.mbox .big{font-size:64px}
+.mbox h2{margin:6px 0 10px;font-size:24px}
+.mbox p{line-height:1.8;color:#334155;text-align:left}
+.mbox .badge{display:inline-block;margin:6px 0 10px;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#78350f;font-weight:900;padding:8px 16px;border-radius:999px}
+.mbox .cert{border:6px double #b45309;border-radius:16px;padding:16px;background:#fffbeb;margin:10px 0}
+.mbox .cert h3{margin:0;color:#92400e;font-size:22px}
+.mbtns{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.mbtns button{border:none;border-radius:999px;padding:10px 20px;font-weight:800}
+.mbtns .p{background:#4338ca;color:#fff}.mbtns .s{background:#e2e8f0;color:#334155}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+@media (max-width:1100px){
+  #levelView{height:auto}
+  #workspace{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:1fr}
+  .hero{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="logo" id="logo">👁️ VisionLogic <small>小學 AI 鏡頭邏輯學習平台</small></div>
+  <div id="lvTitle"></div>
+  <div id="badgeBar" title="徽章"><span id="bdg1" title="初級視覺工程師徽章">🎖️</span><span id="bdg2" title="米埔生態守護者證書">🦢</span><span id="bdg3" title="高級 AI 視覺設計師">🏆</span></div>
+  <button class="tb-btn" id="mapBtn" hidden>🗺 智慧城市地圖</button>
+</header>
+
+<!-- ================= HOME ================= -->
+<main id="home">
+  <section class="hero">
+    <div style="flex:1">
+      <h1>VisionLogic 小學 AI 鏡頭邏輯學習平台</h1>
+      <p>專為高小（小四至小六）學生而設：完成 Google Teachable Machine 基礎分類學習之後，進階學習 <b>「空間定位（Object Detection）」</b>、<b>「物件追蹤（Object Tracking ID）」</b> 同 <b>「條件邏輯（If-Then Spatial Logic）」</b>。</p>
+      <p>你係一位啱啱由「Teachable Machine 初級學院」畢業嘅<b>小小 AI 工程師</b>，任務係用進階鏡頭工具解決智慧城市入面嘅各種自動化難題！</p>
+      <p>🧊 全部關卡都係 <b>3D 立體場景</b>：右鍵拖曳（或者撳「✋ 拖曳轉視角」）可以旋轉鏡頭，滾輪縮放，從唔同角度觀察 AI 點樣睇世界！</p>
+    </div>
+    <div class="avatars" id="heroAvatars"></div>
+  </section>
+
+  <h2 class="sec"><span class="act">第一幕</span>角色設定</h2>
+  <div class="grid g3">
+    <div class="card npc"><div id="npc1"></div><div><h3>小鏡博士（Dr. Lens）</h3><p>智慧城市 AI 實驗室負責人，戴住單邊智能眼鏡，性格幽默親切。每關開場提出生活難題，並解釋電腦視覺背後嘅原理。</p></div></div>
+    <div class="card npc"><div id="npc2"></div><div><h3>積木仔（Blocky）</h3><p>浮喺畫面中間嘅機械小精靈，身體由彩色邏輯積木組成。砌錯邏輯或者唔知點算嘅時候，會彈出「視覺除錯提示（Debug Hint）」。</p></div></div>
+    <div class="card npc"><div style="font-size:60px;line-height:72px;width:72px;text-align:center">🧑‍💻</div><div><h3>小小 AI 工程師（你！）</h3><p>剛剛從「Teachable Machine 初級學院」畢業嘅實習工程師，用進階鏡頭工具解決城市嘅自動化難題。</p></div></div>
+  </div>
+
+  <h2 class="sec"><span class="act">舞台</span>三區因果視覺設計：輸入 ➔ 邏輯處理 ➔ 輸出反饋</h2>
+  <div class="grid g3">
+    <div class="card zonecard" style="border-color:var(--in)"><div class="pct" style="color:var(--in)">45%</div><h3>左區：視覺輸入舞台（Input）</h3><p>虛擬動畫沙盒 / 真實鏡頭畫面、畫布工具列（框選、劃線、區域框、中心點與軌跡雷達開關）。物件過線時有閃光特效。</p></div>
+    <div class="card zonecard" style="border-color:var(--logic)"><div class="pct" style="color:var(--logic)">30%</div><h3>中區：邏輯積木工作台（Logic）</h3><p>Scratch 風格中文條件句積木（「當...發生 並且... ➔ 就執行...」）、變數狀態監視器（即時顯示紅綠燈顏色、停留秒數）。</p></div>
+    <div class="card zonecard" style="border-color:var(--out)"><div class="pct" style="color:var(--out)">25%</div><h3>右區：互動輸出舞台（Output）</h3><p>大型電子計數牌、音效喇叭動畫、虛擬裝置模擬器（停車場閘杆、警報燈、收銀機螢幕）及 micro:bit 硬件連線面板。</p></div>
+  </div>
+
+  <h2 class="sec"><span class="act">第二幕</span>新手訓練營 —— 四大基礎學習關卡</h2>
+  <div class="grid g4" id="mapChapters"></div>
+
+  <h2 class="sec"><span class="act">第三幕</span>智慧城市地圖 —— 四大實戰任務</h2>
+  <div class="grid g4" id="mapScenes"></div>
+
+  <h2 class="sec"><span class="act">第四幕</span>自由創客沙盒與真實世界接軌</h2>
+  <div id="mapSandbox"></div>
+
+  <h2 class="sec"><span class="act">附錄</span>全平台關卡與核心運算思維對照總表</h2>
+  <table class="appx">
+    <thead><tr><th>階段與關卡名稱</th><th>AI 電腦視覺概念</th><th>程式與空間邏輯（Logic）</th><th>建議課時</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ch.1 AI 嘅放大鏡</b></td><td>全圖分類 vs 物件偵測（Bounding Box &amp; Class）</td><td>座標空間概念 (X, Y)、多目標並存</td><td>20 分鐘</td></tr>
+      <tr><td><b>Ch.2 物件身份證</b></td><td>中心點（Centroid）與物件追蹤（Object ID）</td><td>唯一識別碼（防止重複觸發計數）</td><td>20 分鐘</td></tr>
+      <tr><td><b>Ch.3 空間魔法線</b></td><td>虛擬絆線（Tripwire）與向量方向</td><td>事件觸發（Event）、單向條件過濾、累加變數 +1</td><td>25 分鐘</td></tr>
+      <tr><td><b>Ch.4 隱形感應區</b></td><td>感興趣區域（ROI / Zone）與防抖動</td><td>時間持續條件（Dwell Timer ≥ N 秒）</td><td>25 分鐘</td></tr>
+      <tr><td><b>場景一：智能交通燈</b></td><td>多類別車流辨識與過線抓拍</td><td>複合邏輯 AND（空間過線 + 外部紅綠燈狀態變數）</td><td>35 分鐘</td></tr>
+      <tr><td><b>場景二：自助收銀機</b></td><td>區域內多物件盤點與進出追蹤</td><td>不同權重數值加減運算、狀態標記（已付/未付）</td><td>35 分鐘</td></tr>
+      <tr><td><b>場景三：安全守衛</b></td><td>雙邊界框交集重疊偵測（IoU / Overlap）</td><td>反向邏輯 If-Else / NOT（偵測缺少裝備的異常狀態）</td><td>40 分鐘</td></tr>
+      <tr><td><b>場景四：米埔保育員</b></td><td>環境雜訊過濾與多區域協同監測</td><td>多規則並行處理（核心區計時紀錄 + 外圍線即時警報）</td><td>45 分鐘</td></tr>
+    </tbody>
+  </table>
+  <div class="teacher"><button class="switch" id="teacherSw"></button> 教師模式（解鎖全部關卡，方便課堂示範）
+    <button class="resetbtn" id="clearProg" style="margin-left:auto">清除學習進度</button></div>
+</main>
+
+<!-- ================= LEVEL ================= -->
+<section id="levelView" hidden>
+  <div id="dialog">
+    <div id="dlgAvatar"></div>
+    <div class="dlg-body"><div class="dlg-name" id="dlgName"></div><div class="dlg-text" id="dlgText"></div></div>
+    <button id="dlgNext">下一句 ▶</button>
+  </div>
+  <div id="workspace">
+    <div class="panel" id="pIn">
+      <div class="phead"><span class="tag in">輸入 Input</span>視覺輸入舞台</div>
+      <div class="pbody">
+        <div id="toolbar"></div>
+        <div class="stage-wrap"><canvas id="stage" width="1200" height="840"></canvas><div id="selBox" hidden></div><div id="flash3d"></div><div id="pop3d" hidden></div>
+          <div id="camCtl" hidden><button data-c="l" title="向左轉">⟲</button><button data-c="r" title="向右轉">⟳</button><button data-c="top">⬆ 俯視</button><button data-c="reset">🎥 3D 視角</button><button data-c="orbit">✋ 拖曳轉視角</button></div>
+          <div id="labelPop" hidden></div><div id="banner" hidden></div></div>
+        <div id="extraBar"></div>
+      </div>
+    </div>
+    <div class="panel" id="pLogic">
+      <div class="phead"><span class="tag logic">邏輯 Logic</span>邏輯積木工作台</div>
+      <div class="pbody">
+        <details id="stepsBox" open><summary>🎯 任務步驟</summary><ol id="steps"></ol></details>
+        <div id="logicArea">
+          <div class="sub">🧱 積木庫（點擊加入「已選中」嘅規則，或者拖曳入去）</div>
+          <div id="palette"></div>
+          <div class="sub">📜 我嘅邏輯規則</div>
+          <div id="rules"></div>
+          <button id="addRule" hidden>＋ 新增規則</button>
+        </div>
+        <div id="noRulesArea" class="norules" hidden></div>
+        <div class="sub">📟 變數狀態監視器</div>
+        <div id="monitor"></div>
+      </div>
+      <div id="blocky"><div id="blockyAv"></div><div id="blockyBubble">我係積木仔！有咩唔識就睇住我呢度啦～</div></div>
+    </div>
+    <div class="panel" id="pOut">
+      <div class="phead"><span class="tag out">輸出 Output</span>互動輸出舞台</div>
+      <div class="pbody">
+        <div id="counters"></div>
+        <div class="speaker" id="speaker"><span class="ic">🔈</span><span id="speakerTxt">喇叭待命中</span></div>
+        <div id="devices"></div>
+        <div id="mbPanel"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+/* =========================================================
+   基本工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const W = 800, H = 560;
+const cv = $('#stage'), ctx = cv.getContext('2d');
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const LENS_SVG = `<svg viewBox="0 0 100 100"><circle cx="50" cy="96" r="40" fill="#f1f5f9"/><path d="M28 70 L50 86 L72 70 L72 100 L28 100Z" fill="#fff" stroke="#cbd5e1"/><rect x="45" y="72" width="10" height="20" fill="#2563eb"/><circle cx="50" cy="44" r="26" fill="#fcd9b6"/><path d="M24 40 Q26 14 50 16 Q76 14 76 40 Q70 26 50 26 Q32 26 24 40Z" fill="#94a3b8"/><circle cx="40" cy="46" r="3.5" fill="#1e293b"/><circle cx="61" cy="46" r="9" fill="rgba(125,211,252,.35)" stroke="#0ea5e9" stroke-width="3"/><circle cx="61" cy="46" r="3.5" fill="#1e293b"/><path d="M70 50 Q78 62 72 74" stroke="#f59e0b" stroke-width="1.6" fill="none"/><path d="M40 58 Q50 66 60 58" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 37 L44 36" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+const BLOCKY_SVG = `<svg viewBox="0 0 100 100"><line x1="50" y1="6" x2="50" y2="18" stroke="#64748b" stroke-width="3"/><circle cx="50" cy="6" r="5" fill="#f43f5e"/><rect x="22" y="18" width="56" height="36" rx="8" fill="#ffab19"/><rect x="30" y="27" width="40" height="18" rx="9" fill="#1e293b"/><circle cx="41" cy="36" r="4" fill="#67e8f9"/><circle cx="59" cy="36" r="4" fill="#67e8f9"/><rect x="26" y="56" width="48" height="18" rx="5" fill="#9966ff"/><rect x="30" y="76" width="40" height="14" rx="5" fill="#38b6e0"/><rect x="8" y="58" width="14" height="10" rx="4" fill="#ff8c1a"/><rect x="78" y="58" width="14" height="10" rx="4" fill="#ff8c1a"/></svg>`;
+
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function txt(c, s, x, y, o = {}) { c.save(); c.font = `${o.weight || 700} ${o.size || 14}px "PingFang HK","Noto Sans TC",sans-serif`; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle'; if (o.stroke) { c.lineWidth = o.lw || 4; c.strokeStyle = o.stroke; c.strokeText(s, x, y); } c.fillStyle = o.color || '#1e293b'; c.fillText(s, x, y); c.restore(); }
+function emoji(c, e, x, y, size, flip = false, rot = 0) { c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); if (rot) c.rotate(rot); c.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 0, size * 0.04); c.restore(); }
+const bbox = e => ({ x: e.x - e.w / 2, y: e.y - e.h / 2, w: e.w, h: e.h });
+const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function iou(a, b) { const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h); const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1); return i / (a.w * a.h + b.w * b.h - i || 1); }
+function segInter(p, q, a, b) { const d = (q.x - p.x) * (b.y - a.y) - (q.y - p.y) * (b.x - a.x); if (Math.abs(d) < 1e-9) return false; const t = ((a.x - p.x) * (b.y - a.y) - (a.y - p.y) * (b.x - a.x)) / d; const u = ((a.x - p.x) * (q.y - p.y) - (a.y - p.y) * (q.x - p.x)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
+function lineNormal(L) { const dx = L.b.x - L.a.x, dy = L.b.y - L.a.y, len = Math.hypot(dx, dy) || 1; return { x: dy / len, y: -dx / len }; }
+function distSeg(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y; const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
+function normRect(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
+
+/* =========================================================
+   音效（Web Audio 合成，唔使外部檔案）
+   ========================================================= */
+let AC;
+function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, dur, type = 'sine', vol = .2, when = 0, f2) { const a = ac(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime + when); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + when + dur); g.gain.setValueAtTime(vol, a.currentTime + when); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + when + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + when); o.stop(a.currentTime + when + dur + .05); }
+function noise(dur, vol = .2, freq = 3000) { const a = ac(); const buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = freq; const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start(); }
+function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-HK'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+const SOUNDS = {
+  '叮咚聲': () => { tone(988, .35, 'sine', .25); tone(784, .55, 'sine', .25, .22); },
+  '噴霧聲': () => noise(.6, .25, 2500),
+  '警報聲': () => { for (let i = 0; i < 3; i++) { tone(880, .15, 'square', .1, i * .3); tone(660, .15, 'square', .1, i * .3 + .15); } },
+  '警鐘長鳴': () => { for (let i = 0; i < 6; i++) { tone(1046, .14, 'square', .1, i * .28); tone(784, .14, 'square', .1, i * .28 + .14); } },
+  '咔嚓聲': () => { noise(.08, .5, 1000); tone(1800, .05, 'square', .08, .07); },
+  '超聲波驅趕音效': () => { for (let i = 0; i < 4; i++) tone(1500, .22, 'sawtooth', .07, i * .25, 4200); },
+  '語音廣播「警告！請戴上安全帽！」': () => { tone(660, .2, 'triangle', .15); tone(520, .25, 'triangle', .15, .2); setTimeout(() => speak('警告！請戴上安全帽！'), 450); },
+  '成功音': () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .18, i * .11)),
+  '錯誤音': () => { tone(300, .25, 'sawtooth', .1); tone(220, .35, 'sawtooth', .1, .2); },
+  '嗶嗶聲': () => { tone(1200, .1, 'square', .1); tone(1200, .1, 'square', .1, .18); },
+};
+
+/* =========================================================
+   積木定義
+   ========================================================= */
+const BLOCKS = {
+  cross:    { kind: 'event',  kt: '事件', tpl: '當 {cls} 的中心點 穿過 {line}（方向：{dir}）' },
+  inZone:   { kind: 'event',  kt: '事件', tpl: '當 {cls} 的中心點 位於 {zone} 內' },
+  enterZone:{ kind: 'event',  kt: '事件', tpl: '當 {cls} 進入 {zone}' },
+  dwell:    { kind: 'cond',   kt: '條件', tpl: '並且 連續停留時間 ≥ {sec} 秒' },
+  state:    { kind: 'cond',   kt: '條件', tpl: '並且 系統狀態 {var} == {val}' },
+  overlap:  { kind: 'cond',   kt: '條件', tpl: '並且 該物件的框 與 {ocls} 的框 {mode}' },
+  counter:  { kind: 'action', kt: '動作', tpl: '計數器 {name} 數值 + {delta}' },
+  sound:    { kind: 'action', kt: '動作', tpl: '播放音效 {name}' },
+  device:   { kind: 'action', kt: '動作', tpl: '虛擬裝置 {name}' },
+  snapshot: { kind: 'action', kt: '動作', tpl: '觸發 閃光燈咔嚓截圖 並記錄 ID 編號' },
+  text:     { kind: 'action', kt: '動作', tpl: '螢幕彈出文字 {msg}' },
+  microbit: { kind: 'action', kt: '動作', tpl: '傳送訊號 {msg} 至 micro:bit' },
+};
+const paramKeys = t => [...BLOCKS[t].tpl.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+const DIRS = [['AB', '順箭嘴 A ➔ B'], ['BA', '逆箭嘴 B ➔ A'], ['any', '任何方向']];
+
+/* =========================================================
+   進度
+   ========================================================= */
+const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 's1', 's2', 's3', 's4', 'sandbox'];
+const PROG = (() => { try { return JSON.parse(localStorage.getItem('visionlogic-prog')) || { done: {}, teacher: false }; } catch (e) { return { done: {}, teacher: false }; } })();
+const saveProg = () => localStorage.setItem('visionlogic-prog', JSON.stringify(PROG));
+function isUnlocked(id) {
+  if (PROG.teacher || id === 'ch1') return true;
+  const L = LEVELS[id];
+  if (L.group === 'chapter') return !!PROG.done[ORDER[ORDER.indexOf(id) - 1]];
+  if (L.group === 'scene') return !!PROG.done.ch4;
+  return ['s1', 's2', 's3', 's4'].every(k => PROG.done[k]);
+}
+
+/* =========================================================
+   關卡運行狀態
+   ========================================================= */
+let S = null;
+let view = 'home';
+const LEVELS = {};
+const defLevel = o => (LEVELS[o.id] = o);
+
+function newState(L) {
+  const s = {
+    level: L, t: 0, clock: 0, running: false, finished: false, won: false, live: false,
+    entities: [], idByCls: {}, lines: [], zones: [], rules: [], activeRule: 0,
+    counters: {}, vars: {}, log: [], events: [], snaps: [], parts: [],
+    show: { box: true, center: true, id: true, trail: false },
+    tool: null, drag: null, selLine: -1, flashT: 0, popText: null, si: 0, dlg: 0, is3D: R3.ok,
+  };
+  (L.counters || []).forEach(n => s.counters[n] = 0);
+  return s;
+}
+function spawn(s, cls, o) {
+  s.idByCls[cls] = (s.idByCls[cls] || 0) + 1;
+  const e = Object.assign({ cls, idn: s.idByCls[cls], x: 0, y: 0, w: 60, h: 60, trail: [], inZ: {}, dwell: {}, fired: {}, applied: {}, alive: true }, o);
+  e.px = e.x; e.py = e.y;
+  s.entities.push(e);
+  return e;
+}
+const classesOf = () => S.classes || S.level.classes || [];
+function clsMatch(sel, cls) {
+  if (!sel) return false;
+  if (sel === cls) return true;
+  const g = (S.level.groups || {})[sel];
+  return g === '*' || (Array.isArray(g) && g.includes(cls));
+}
+function clsColor(c) {
+  const L = S.level; if (L.colors && L.colors[c]) return L.colors[c];
+  const pal = ['#ef4444', '#3b82f6', '#10b981', '#a855f7', '#f97316', '#ec4899', '#14b8a6', '#eab308'];
+  const i = classesOf().indexOf(c); return pal[(i < 0 ? 7 : i) % pal.length];
+}
+const lineDisplay = n => { const i = S.lines.findIndex(l => l.name === n); const lb = (S.level.lineLabels || [])[i]; return lb ? `${n}（${lb}）` : n; };
+const zoneDisplay = n => { const i = S.zones.findIndex(z => z.name === n); const lb = (S.level.zoneLabels || [])[i]; return lb ? `${n}（${lb}）` : n; };
+
+/* =========================================================
+   規則引擎
+   ========================================================= */
+function evaluate(dt) {
+  const ents = S.entities.filter(e => e.alive && !e.ignore);
+  for (const e of ents) {
+    const p = { x: e.px, y: e.py }, q = { x: e.x, y: e.y };
+    if (p.x !== q.x || p.y !== q.y) {
+      for (const L of S.lines) {
+        if (segInter(p, q, L.a, L.b)) {
+          const n = lineNormal(L);
+          onCross(e, L, ((q.x - p.x) * n.x + (q.y - p.y) * n.y) > 0 ? 'AB' : 'BA', q.x - p.x, q.y - p.y);
+        }
+      }
+    }
+    for (const Z of S.zones) {
+      const inside = inRect(q, Z), was = !!e.inZ[Z.id];
+      e.inZ[Z.id] = inside;
+      if (inside) { e.dwell[Z.id] = (e.dwell[Z.id] || 0) + dt; if (!was) onEnter(e, Z); }
+      else { if (was) onLeave(e, Z); e.dwell[Z.id] = 0; }
+    }
+  }
+  S.rules.forEach((r, ri) => {
+    const ev = r.blocks[0];
+    if (!ev || ev.type !== 'inZone') return;
+    const Z = S.zones.find(z => z.name === ev.p.zone); if (!Z) return;
+    const dw = r.blocks.find(b => b.type === 'dwell');
+    for (const e of ents) {
+      if (!e.inZ[Z.id] || !clsMatch(ev.p.cls, e.cls)) continue;
+      const key = ri + ':' + Z.id;
+      if (e.fired[key]) { if (dw) e.ring = { p: 1, ok: true }; continue; }
+      if (dw && dw.p.sec) e.ring = { p: Math.min(1, (e.dwell[Z.id] || 0) / parseFloat(dw.p.sec)) };
+      if (condsOk(r, e, Z)) { e.fired[key] = true; fire(r, ri, e, Z); }
+    }
+  });
+}
+function condsOk(r, e, Z) {
+  for (const b of r.blocks) {
+    if (BLOCKS[b.type].kind !== 'cond') continue;
+    if (b.type === 'dwell') { if (Z && (e.dwell[Z.id] || 0) < parseFloat(b.p.sec)) return false; }
+    else if (b.type === 'state') { if (S.vars[b.p.var] !== b.p.val) return false; }
+    else if (b.type === 'overlap') {
+      const bb = bbox(e);
+      const has = S.entities.some(o => o !== e && o.alive && clsMatch(b.p.ocls, o.cls) && overlap(bb, bbox(o)));
+      if ((b.p.mode === 'yes') !== has) return false;
+    }
+  }
+  return true;
+}
+function onCross(e, L, dir, dx, dy) {
+  S.events.push({ type: 'cross', e, L, dir, dx, dy, t: S.t, vars: { ...S.vars } });
+  let any = false;
+  S.rules.forEach((r, ri) => {
+    const ev = r.blocks[0];
+    if (!ev || ev.type !== 'cross' || ev.p.line !== L.name || !clsMatch(ev.p.cls, e.cls)) return;
+    if (ev.p.dir !== 'any' && ev.p.dir !== dir) return;
+    if (!condsOk(r, e, null)) return;
+    any = true; fire(r, ri, e, null);
+  });
+  L.flash = .6; L.flashOk = any;
+  S.level.onCross && S.level.onCross(S, e, L, dir, any);
+}
+function onEnter(e, Z) {
+  S.rules.forEach((r, ri) => {
+    const ev = r.blocks[0];
+    if (!ev || ev.type !== 'enterZone' || ev.p.zone !== Z.name || !clsMatch(ev.p.cls, e.cls)) return;
+    if (!condsOk(r, e, Z)) return;
+    fire(r, ri, e, Z);
+  });
+}
+function onLeave(e, Z) {
+  for (const k of Object.keys(e.fired)) if (k.endsWith(':' + Z.id)) delete e.fired[k];
+  for (const k of Object.keys(e.applied)) if (k.endsWith(':' + Z.id)) {
+    for (const [name, d] of e.applied[k]) addCounter(name, -d);
+    delete e.applied[k];
+  }
+}
+function fire(r, ri, e, Z) {
+  S.log.push({ ri, e, t: S.t });
+  if (Z) Z.flash = .7;
+  for (const b of r.blocks) if (BLOCKS[b.type].kind === 'action') doAction(b, r, ri, e, Z);
+}
+function doAction(b, r, ri, e, Z) {
+  const p = b.p, L = S.level;
+  switch (b.type) {
+    case 'counter': {
+      const d = parseFloat(p.delta) || 1; addCounter(p.name, d);
+      if (r.autoRevert && Z) { const k = ri + ':' + Z.id; (e.applied[k] = e.applied[k] || []).push([p.name, d]); }
+      break;
+    }
+    case 'sound': playSound(p.name); break;
+    case 'device': L.onDevice && L.onDevice(S, p.name, e); break;
+    case 'snapshot': S.flashT = .35; playSound('咔嚓聲', true); e.caught = 2; S.snaps.unshift(`📸 ${e.cls} #${e.idn}（第 ${S.t.toFixed(1)} 秒）`); L.onSnap && L.onSnap(S, e); break;
+    case 'text': S.popText = { msg: p.msg, t: 2.5 }; L.onText && L.onText(S, p.msg, e); break;
+    case 'microbit': mbSend(p.msg); break;
+  }
+}
+const counterBump = {};
+function addCounter(name, d) { S.counters[name] = (S.counters[name] || 0) + d; counterBump[name] = true; }
+function playSound(name, quiet) {
+  SOUNDS[name] && SOUNDS[name]();
+  if (!quiet) {
+    const sp = $('#speaker'); sp.classList.remove('playing'); void sp.offsetWidth; sp.classList.add('playing');
+    $('#speakerTxt').textContent = '🔊 ' + name;
+    $('.speaker .ic').textContent = '🔊';
+    clearTimeout(playSound.tm); playSound.tm = setTimeout(() => { $('.speaker .ic').textContent = '🔈'; }, 1200);
+  }
+  S.level.onSound && S.level.onSound(S, name);
+}
+
+/* =========================================================
+   繪圖：線、框、物件、偵測疊加
+   ========================================================= */
+function drawZone(Z) {
+  const ok = Z.flash > 0;
+  ctx.save();
+  ctx.fillStyle = ok ? 'rgba(34,197,94,.30)' : 'rgba(59,130,246,.18)';
+  ctx.fillRect(Z.x, Z.y, Z.w, Z.h);
+  ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = ok ? '#16a34a' : '#2563eb';
+  ctx.strokeRect(Z.x, Z.y, Z.w, Z.h);
+  ctx.setLineDash([]);
+  const label = zoneDisplay(Z.name);
+  ctx.font = '700 13px sans-serif'; const tw = ctx.measureText(label).width + 12;
+  ctx.fillStyle = ok ? '#16a34a' : '#2563eb'; rr(ctx, Z.x, Z.y - 22, tw, 20, 6); ctx.fill();
+  txt(ctx, label, Z.x + tw / 2, Z.y - 12, { color: '#fff', size: 12 });
+  ctx.restore();
+}
+function drawLine(L, i) {
+  const n = lineNormal(L), mx = (L.a.x + L.b.x) / 2, my = (L.a.y + L.b.y) / 2;
+  const col = L.flash > 0 ? (L.flashOk ? '#22c55e' : '#94a3b8') : '#ef4444';
+  ctx.save();
+  if (i === S.selLine) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(L.a.x, L.a.y); ctx.lineTo(L.b.x, L.b.y); ctx.stroke(); }
+  if (L.flash > 0) { ctx.shadowColor = col; ctx.shadowBlur = 25; }
+  ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(L.a.x, L.a.y); ctx.lineTo(L.b.x, L.b.y); ctx.stroke();
+  ctx.shadowBlur = 0;
+  const ax = mx + n.x * 36, ay = my + n.y * 36;
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ax, ay); ctx.stroke();
+  const ang = Math.atan2(n.y, n.x);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ax + Math.cos(ang) * 10, ay + Math.sin(ang) * 10);
+  ctx.lineTo(ax + Math.cos(ang + 2.4) * 12, ay + Math.sin(ang + 2.4) * 12); ctx.lineTo(ax + Math.cos(ang - 2.4) * 12, ay + Math.sin(ang - 2.4) * 12); ctx.fill();
+  const badge = (s, x, y, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); txt(ctx, s, x, y, { color: '#fff', size: 12 }); };
+  badge('A', mx - n.x * 24, my - n.y * 24, '#64748b'); badge('B', mx + n.x * 60, my + n.y * 60, col);
+  const label = lineDisplay(L.name);
+  txt(ctx, label, L.b.x, L.b.y + (L.b.y > L.a.y ? 16 : -16), { color: '#fff', stroke: col, lw: 5, size: 13 });
+  ctx.restore();
+}
+function drawEntity(e) {
+  if (e.draw) e.draw(ctx, e, S);
+  else emoji(ctx, e.emoji, e.x, e.y, e.size || Math.max(e.w, e.h), !!e.flip, e.rot || 0);
+}
+function drawOverlay(e) {
+  const showBox = S.show.box && e.detect !== false;
+  const col = clsColor(e.cls), b = bbox(e);
+  if (S.show.trail && e.trail.length > 1) {
+    ctx.save(); ctx.lineCap = 'round';
+    for (let i = 1; i < e.trail.length; i++) { ctx.strokeStyle = `rgba(239,68,68,${i / e.trail.length * .8})`; ctx.lineWidth = 2 + i / e.trail.length * 3; ctx.beginPath(); ctx.moveTo(e.trail[i - 1].x, e.trail[i - 1].y); ctx.lineTo(e.trail[i].x, e.trail[i].y); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (showBox) {
+    ctx.save(); ctx.strokeStyle = e.caught > 0 ? '#ef4444' : col; ctx.lineWidth = e.caught > 0 ? 5 : 3; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    let label = S.show.id ? `${e.cls} #${e.idn}` : e.cls;
+    if (e.caught > 0 && S.level.caughtLabel) label += ' ' + S.level.caughtLabel;
+    ctx.font = '700 12px sans-serif'; const tw = ctx.measureText(label).width + 10;
+    ctx.fillStyle = e.caught > 0 ? '#ef4444' : col; ctx.fillRect(b.x - 1.5, b.y - 19, tw, 18);
+    txt(ctx, label, b.x - 1.5 + tw / 2, b.y - 10, { color: '#fff', size: 12 });
+    if (S.showCoords) txt(ctx, `(X: ${e.x | 0}, Y: ${e.y | 0})`, e.x, b.y + b.h + 14, { color: '#fff', stroke: '#0f172a', size: 12 });
+    ctx.restore();
+  }
+  if (S.show.center && e.detect !== false) {
+    ctx.save(); const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 14); g.addColorStop(0, 'rgba(255,60,60,1)'); g.addColorStop(.45, 'rgba(255,60,60,.6)'); g.addColorStop(1, 'rgba(255,60,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, 14, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e.x, e.y, 2.5, 0, 7); ctx.fill(); ctx.restore();
+  }
+  if (e.ring) {
+    ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(e.x, e.y, 26, 0, 7); ctx.stroke();
+    ctx.strokeStyle = e.ring.ok ? '#22c55e' : '#f59e0b'; ctx.beginPath(); ctx.arc(e.x, e.y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * e.ring.p); ctx.stroke(); ctx.restore();
+  }
+}
+function draw(dt) {
+  const L = S.level, three = R3.ok;
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  L.drawBg && L.drawBg(ctx, S);
+  const order = [...S.entities].sort((a, b) => (a.z || 0) - (b.z || 0));
+  if (!three) { S.zones.forEach(drawZone); order.forEach(drawEntity); }
+  L.drawMid && L.drawMid(ctx, S);
+  if (!three) { S.lines.forEach(drawLine); order.forEach(drawOverlay); }
+  L.drawFg && L.drawFg(ctx, S);
+  for (const p of S.parts) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.grow ? 1 + (1 - p.life / p.max) : 1), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (three) {
+    const on = S.popText && S.popText.t > 0, pt = $('#pop3d');
+    pt.hidden = !on; if (on) pt.textContent = S.popText.msg;
+    $('#flash3d').style.opacity = S.flashT > 0 ? S.flashT / .35 * .85 : 0;
+    R3.render(dt);
+    return;
+  }
+  if (S.drag && S.drag.kind !== 'grab') {
+    const d = S.drag; ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 3;
+    if (d.kind === 'line') { ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(d.a.x, d.a.y); ctx.lineTo(d.b.x, d.b.y); ctx.stroke(); }
+    else { const r = normRect(d.a, d.b); ctx.strokeStyle = d.kind === 'box' ? '#f59e0b' : '#2563eb'; ctx.fillStyle = d.kind === 'box' ? 'rgba(245,158,11,.15)' : 'rgba(59,130,246,.15)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeRect(r.x, r.y, r.w, r.h); }
+    ctx.restore();
+  }
+  if (S.popText && S.popText.t > 0) {
+    ctx.save(); ctx.font = '900 22px sans-serif'; const tw = ctx.measureText(S.popText.msg).width + 40;
+    ctx.fillStyle = 'rgba(220,38,38,.92)'; rr(ctx, W / 2 - tw / 2, 40, tw, 44, 22); ctx.fill();
+    txt(ctx, S.popText.msg, W / 2, 62, { color: '#fff', size: 22, weight: 900 }); ctx.restore();
+  }
+  if (S.flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${S.flashT / .35 * .85})`; ctx.fillRect(0, 0, W, H); }
+}
+
+/* =========================================================
+   主循環
+   ========================================================= */
+function step(dt) {
+  const L = S.level;
+  if (S.running) S.t += dt;
+  S.clock += dt;
+  if (S.running && L.schedule) while (S.si < L.schedule.length && S.t >= L.schedule[S.si].t) L.schedule[S.si++].fn(S);
+  L.update && L.update(S, dt);
+  for (const e of S.entities) {
+    if (e.x !== e.px || e.y !== e.py) { e.trail.push({ x: e.x, y: e.y }); if (e.trail.length > 45) e.trail.shift(); }
+    e.ring = null; if (e.caught > 0) e.caught -= dt;
+  }
+  if (S.running || S.live) evaluate(dt);
+  for (const e of S.entities) { e.px = e.x; e.py = e.y; }
+  S.entities = S.entities.filter(e => e.alive);
+  S.lines.forEach(l => l.flash > 0 && (l.flash -= dt));
+  S.zones.forEach(z => z.flash > 0 && (z.flash -= dt));
+  if (S.flashT > 0) S.flashT -= dt;
+  if (S.popText) S.popText.t -= dt;
+  for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; p.life -= dt; }
+  S.parts = S.parts.filter(p => p.life > 0);
+  if (S.running && !S.finished && !L.autoRun) {
+    if (L.tick) { const r = L.tick(S, dt); if (r) finish(r); }
+    if (!S.finished && L.duration && S.t >= L.duration) finish();
+  } else if (L.autoRun && L.tick && !S.won) { const r = L.tick(S, dt); if (r && r.ok) onWin(); }
+}
+let lastT = performance.now(), uiT = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (S && view === 'level') { step(dt); draw(dt); uiT -= dt; if (uiT <= 0) { uiT = .12; uiTick(); } }
+  fxStep(dt);
+  requestAnimationFrame(loop);
+}
+
+/* =========================================================
+   測試流程
+   ========================================================= */
+function validate() {
+  const L = S.level;
+  if (L.canTest) { const m = L.canTest(S); if (m) return m; }
+  if (L.needLines && S.lines.length < L.needLines) return '要先揀【劃感應線】工具，喺畫面拖拉出一條感應線喔！';
+  if (L.needZones && S.zones.length < L.needZones) return '要先揀【畫感應框】工具，喺畫面拖拉出一個感應區喔！';
+  if (!L.noRules) {
+    for (const r of S.rules) {
+      for (const b of r.blocks) for (const k of paramKeys(b.type)) if (!b.p[k]) return `「${r.label}」入面仲有紅色閃緊嘅「？」未揀好喔！`;
+      if (!r.blocks.some(b => BLOCKS[b.type].kind === 'action')) return `「${r.label}」未有任何『動作』積木！喺積木庫揀一粒紫色／橙色積木加入去啦。`;
+    }
+  }
+  return null;
+}
+const rulesComplete = () => S.rules.length > 0 && S.rules.every(r => r.blocks.every(b => paramKeys(b.type).every(k => b.p[k])) && r.blocks.some(b => BLOCKS[b.type].kind === 'action'));
+function resetScene() {
+  const o = S;
+  S = newState(o.level);
+  Object.assign(S, { lines: o.lines, zones: o.zones, rules: o.rules, show: o.show, activeRule: o.activeRule, classes: o.classes, selLine: o.selLine, tool: o.tool, dlg: o.dlg, won: o.won });
+  S.zones.forEach(z => z.flash = 0);
+  if (CAM.ent) CAM.ent = null;
+  S.level.init(S, false);
+  renderOutputs();
+}
+function startTest() {
+  ac();
+  const L = S.level;
+  const err = validate();
+  if (err) { hint(err, 'sad'); playSound('錯誤音', true); return; }
+  if (!L.noReset) resetScene();
+  S.running = true; S.finished = false; S.t = 0; S.si = 0;
+  L.onTestStart && L.onTestStart(S);
+  hint(L.testHint || '測試開始！睇住左邊畫面同右邊輸出有咩反應～', 'think');
+}
+function finish(res) {
+  const L = S.level;
+  S.running = false; S.finished = true;
+  res = res || (L.checkWin ? L.checkWin(S) : { ok: true });
+  if (res.ok) onWin();
+  else { hint('🔧 除錯提示：' + res.msg, 'sad'); playSound('錯誤音', true); showBanner('❌ 測試未通過，跟住積木仔提示改一改，再撳「開始測試」！', 6); }
+}
+function onWin() {
+  const L = S.level;
+  S.won = true; S.running = false;
+  PROG.done[L.id] = true; saveProg(); updateBadges();
+  L.onWin && L.onWin(S);
+  playSound('成功音', true);
+  confetti(L.fireworks ? 260 : 160);
+  hint('🎉 過關啦！你真係好叻！', 'happy');
+  setTimeout(() => showWinModal(L), 700);
+}
+function showBanner(text, sec = 3) { const b = $('#banner'); b.textContent = text; b.hidden = false; clearTimeout(showBanner.tm); if (sec) showBanner.tm = setTimeout(() => b.hidden = true, sec * 1000); }
+
+/* =========================================================
+   UI：工具列 / 積木 / 輸出
+   ========================================================= */
+const TOOLS = {
+  box:    { label: '⬚ 框選標記', mode: true },
+  line:   { label: '╱ 劃感應線', mode: true },
+  zone:   { label: '▢ 畫感應框', mode: true },
+  grab:   { label: '✋ 捉物件', mode: true },
+  pick:   { label: '🎯 揀顏色', mode: true },
+  flip:   { label: '⇄ 反轉方向', act: () => flipLine() },
+  clear:  { label: '🗑 清除線/框', act: () => clearShapes() },
+  detect: { label: '🤖 AI 物件偵測', toggle: 'box' },
+  center: { label: '● 顯示中心點', toggle: 'center' },
+  id:     { label: '🪪 顯示 ID 身份證', toggle: 'id' },
+  trail:  { label: '〰 軌跡雷達', toggle: 'trail' },
+};
+function renderToolbar() {
+  const L = S.level, tb = $('#toolbar'); tb.innerHTML = '';
+  for (const k of L.tools) {
+    const T = TOOLS[k], b = document.createElement('button');
+    b.className = 'tool'; b.textContent = T.label; b.dataset.k = k;
+    if (T.mode && S.tool === k) b.classList.add('on');
+    if (T.toggle && S.show[T.toggle]) b.classList.add('on');
+    if (L.pulseTool === k && !S.pulseDone) b.classList.add('pulse');
+    b.onclick = () => {
+      ac();
+      if (L.pulseTool === k) S.pulseDone = true;
+      if (T.mode) S.tool = k;
+      else if (T.toggle) { S.show[T.toggle] = !S.show[T.toggle]; L.onToggle && L.onToggle(S, T.toggle); }
+      else T.act();
+      renderToolbar();
+    };
+    tb.appendChild(b);
+  }
+  const sp = document.createElement('div'); sp.className = 'spacer'; tb.appendChild(sp);
+  if (!L.autoRun) {
+    const run = document.createElement('button'); run.className = 'runbtn'; run.id = 'runBtn';
+    run.textContent = L.testLabel || '▶ 開始測試'; run.onclick = startTest; tb.appendChild(run);
+  }
+  const rs = document.createElement('button'); rs.className = 'resetbtn'; rs.textContent = L.autoRun ? '↺ 重設' : '↺ 重設畫面';
+  rs.onclick = () => { resetScene(); if (L.autoRun) { S.running = true; L.onTestStart && L.onTestStart(S); } hint('畫面已重設，你劃好嘅線、框同積木都保留住。', 'think'); };
+  tb.appendChild(rs);
+  (R3.ok ? R3.renderer.domElement : cv).className = ['box', 'line', 'zone', 'pick'].includes(S.tool) ? 'draw' : S.tool === 'grab' ? 'grab' : '';
+}
+function flipLine() {
+  const i = S.selLine >= 0 && S.lines[S.selLine] ? S.selLine : S.lines.length - 1;
+  const L = S.lines[i];
+  if (!L) return hint('仲未有感應線可以反轉喔！先劃一條線啦。', 'think');
+  [L.a, L.b] = [L.b, L.a];
+  hint(`已經反轉 ${L.name} 嘅箭嘴方向！記住：箭嘴指住嘅方向就係「順箭嘴 A ➔ B」。`, 'think');
+}
+function clearShapes() {
+  S.lines = []; S.zones = []; S.selLine = -1;
+  S.rules.forEach(r => r.blocks.forEach(b => { if ('line' in b.p) b.p.line = ''; if ('zone' in b.p) b.p.zone = ''; }));
+  renderRules();
+}
+function optsFor(key, b) {
+  const L = S.level;
+  switch (key) {
+    case 'cls': return [...classesOf(), ...Object.keys(L.groups || {})].map(c => [c, c]);
+    case 'ocls': return classesOf().map(c => [c, c]);
+    case 'line': return S.lines.map(l => [l.name, lineDisplay(l.name)]);
+    case 'zone': return S.zones.map(z => [z.name, zoneDisplay(z.name)]);
+    case 'dir': return L.dirLabels || DIRS;
+    case 'sec': return ['0.5', '1.0', '2.0', '3.0', '5.0'].map(v => [v, v]);
+    case 'var': return Object.keys(L.states || {}).map(v => [v, v]);
+    case 'val': return ((L.states || {})[b.p.var] || []).map(v => [v, v]);
+    case 'mode': return [['yes', '發生重疊'], ['no', '沒有重疊']];
+    case 'delta': return (L.deltas || ['1']).map(v => [v, v]);
+    case 'name': return ((b.type === 'counter' ? L.counters : b.type === 'sound' ? L.sounds : L.devices) || []).map(v => [v, v]);
+    case 'msg': return ((b.type === 'microbit' ? L.mbMsgs : L.texts) || []).map(v => [v, `「${v}」`]);
+  }
+  return [];
+}
+function blockEl(b, onRemove) {
+  const B = BLOCKS[b.type];
+  const d = document.createElement('div');
+  d.className = `blk k-${B.kind} t-${b.type}`;
+  const kt = document.createElement('span'); kt.className = 'kt'; kt.textContent = '【' + B.kt + '】'; d.appendChild(kt);
+  B.tpl.split(/(\{\w+\})/).forEach(part => {
+    const m = part.match(/^\{(\w+)\}$/);
+    if (!m) { if (part.trim()) d.appendChild(document.createTextNode(part)); return; }
+    const key = m[1], s = document.createElement('select');
+    const opts = optsFor(key, b);
+    s.innerHTML = '<option value="">？</option>' + opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+    if (b.p[key] && !opts.some(o => o[0] === b.p[key])) s.insertAdjacentHTML('beforeend', `<option value="${esc(b.p[key])}">${esc(b.p[key])}</option>`);
+    s.value = b.p[key] || '';
+    if (!s.value) s.classList.add('blank');
+    s.onchange = () => { b.p[key] = s.value; if (key === 'var') b.p.val = ''; renderRules(); };
+    d.appendChild(s);
+  });
+  if (onRemove) { const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = '移除積木'; x.onclick = ev => { ev.stopPropagation(); onRemove(); }; d.appendChild(x); }
+  return d;
+}
+function chipText(t) {
+  return BLOCKS[t.type].tpl.replace(/\{(\w+)\}/g, (_, k) => {
+    const v = t.p[k]; if (!v) return '［？］';
+    if (k === 'dir') return '［' + (DIRS.find(d => d[0] === v) || [, v])[1] + '］';
+    if (k === 'mode') return v === 'yes' ? '［發生重疊］' : '［沒有重疊］';
+    return '［' + v + '］';
+  });
+}
+function renderPalette() {
+  const L = S.level, pal = $('#palette'); pal.innerHTML = '';
+  (L.palette || []).forEach((t, i) => {
+    const c = document.createElement('div');
+    c.className = `chip k-${BLOCKS[t.type].kind} t-${t.type}`;
+    c.textContent = chipText(t);
+    c.draggable = true;
+    c.ondragstart = ev => ev.dataTransfer.setData('text/plain', String(i));
+    c.onclick = () => addBlock(S.activeRule, t);
+    pal.appendChild(c);
+  });
+}
+function addBlock(ri, tpl) {
+  const L = S.level;
+  const b = JSON.parse(JSON.stringify(tpl));
+  paramKeys(b.type).forEach(k => { if (!(k in b.p)) b.p[k] = ''; });
+  const kind = BLOCKS[b.type].kind;
+  if (kind === 'event') {
+    if (L.allowAddRule) { S.rules.push({ label: '規則 ' + (S.rules.length + 1), blocks: [b] }); S.activeRule = S.rules.length - 1; }
+    else if (S.rules[ri]) S.rules[ri].blocks[0] = b;
+  } else {
+    const r = S.rules[ri]; if (!r) return hint('先撳一下想加積木嘅規則，揀中佢先！', 'think');
+    if (kind === 'cond') { let idx = 1; while (idx < r.blocks.length && BLOCKS[r.blocks[idx].type].kind === 'cond') idx++; r.blocks.splice(idx, 0, b); }
+    else r.blocks.push(b);
+  }
+  renderRules();
+}
+function renderRules() {
+  const L = S.level, box = $('#rules'); box.innerHTML = '';
+  S.rules.forEach((r, ri) => {
+    const d = document.createElement('div');
+    d.className = 'rule' + (ri === S.activeRule ? ' active' : '');
+    d.onclick = () => { if (S.activeRule !== ri) { S.activeRule = ri; box.querySelectorAll('.rule').forEach((x, j) => x.classList.toggle('active', j === ri)); } };
+    d.ondragover = ev => { ev.preventDefault(); d.classList.add('drop'); };
+    d.ondragleave = () => d.classList.remove('drop');
+    d.ondrop = ev => { ev.preventDefault(); d.classList.remove('drop'); const t = L.palette[+ev.dataTransfer.getData('text/plain')]; if (t) { S.activeRule = ri; addBlock(ri, t); } };
+    const head = document.createElement('div'); head.className = 'rule-head';
+    head.innerHTML = `<span>${ri === S.activeRule ? '👉 ' : ''}${esc(r.label)}</span>`;
+    if (L.allowAddRule) { const x = document.createElement('button'); x.textContent = '🗑'; x.title = '刪除規則'; x.onclick = ev => { ev.stopPropagation(); S.rules.splice(ri, 1); S.activeRule = Math.max(0, S.activeRule - (S.activeRule >= ri ? 1 : 0)); renderRules(); }; head.appendChild(x); }
+    d.appendChild(head);
+    r.blocks.forEach((b, bi) => d.appendChild(blockEl(b, bi > 0 ? () => { r.blocks.splice(bi, 1); renderRules(); } : null)));
+    if (!r.blocks.some(b => BLOCKS[b.type].kind === 'action')) { const ph = document.createElement('div'); ph.className = 'placeholder'; ph.textContent = '➔ 就執行：（喺上面積木庫揀『動作』積木加入呢度）'; d.appendChild(ph); }
+    if (r.autoRevert) { const n = document.createElement('div'); n.className = 'note'; n.textContent = '（附帶自動規則：當該 ID 離開區域 ➔ 自動扣除對應數值）'; d.appendChild(n); }
+    box.appendChild(d);
+  });
+}
+function renderSteps() {
+  $('#steps').innerHTML = (S.level.steps || []).map(s => `<li>${s.t}</li>`).join('');
+}
+function renderOutputs() {
+  const L = S.level;
+  $('#counters').innerHTML = (L.counters || []).map((n, i) => `<div class="counter" id="cnt${i}"><div class="cname">${esc(n)}</div><div class="cval">0</div></div>`).join('');
+  $('#devices').innerHTML = L.outHTML ? L.outHTML(S) : '';
+  L.outBind && L.outBind(S);
+  $('#speakerTxt').textContent = '喇叭待命中';
+  renderMB();
+}
+function uiTick() {
+  const L = S.level;
+  (L.counters || []).forEach((n, i) => {
+    const el = document.getElementById('cnt' + i); if (!el) return;
+    const v = S.counters[n] || 0, pre = (L.counterPrefix || {})[n] || '';
+    el.querySelector('.cval').textContent = pre + (Number.isInteger(v) ? v : v.toFixed(1));
+    if (counterBump[n]) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); counterBump[n] = false; }
+  });
+  (L.steps || []).forEach((s, i) => { const li = $('#steps').children[i]; if (li) li.classList.toggle('ok', !!(s.done && s.done(S))); });
+  const rows = L.monitor ? L.monitor(S) : defaultMonitor();
+  $('#monitor').innerHTML = rows.map(([k, v]) => `<span class="k">${esc(k)}</span><span>${esc(v)}</span>`).join('');
+  L.outUpdate && L.outUpdate(S);
+  const rb = $('#runBtn'); if (rb) rb.disabled = S.running;
+  if (S.running && L.duration) showBanner(`⏱ 測試中… ${Math.max(0, L.duration - S.t).toFixed(1)} 秒`, 0);
+  else if (S.running && !L.autoRun) showBanner('⏱ 測試進行中…', 0);
+  else if (!$('#banner').hidden && $('#banner').textContent.startsWith('⏱')) $('#banner').hidden = true;
+}
+function defaultMonitor() {
+  const rows = [];
+  for (const [k, v] of Object.entries(S.vars)) rows.push([k, v]);
+  rows.push(['測試狀態', S.running ? `運行中 ${S.t.toFixed(1)} 秒` : S.won ? '已過關 ✅' : '待命']);
+  rows.push(['偵測物件數', String(S.entities.filter(e => e.detect !== false && !e.ignore).length)]);
+  for (const e of S.entities) for (const Z of S.zones) if (e.inZ[Z.id]) rows.push([`${e.cls} #${e.idn}`, `喺${Z.name} 停留 ${(e.dwell[Z.id] || 0).toFixed(1)} 秒`]);
+  return rows;
+}
+
+/* Blocky 提示 */
+function hint(text, mood = '') {
+  const b = $('#blockyBubble'); b.textContent = text; b.className = mood; void b.offsetWidth; b.classList.add('pop');
+}
+
+/* 對白 */
+function renderDialog() {
+  const L = S.level, d = L.dialog[S.dlg];
+  $('#dlgAvatar').innerHTML = d.who === 'lens' ? LENS_SVG : BLOCKY_SVG;
+  $('#dlgName').textContent = d.who === 'lens' ? '小鏡博士（Dr. Lens）' : '積木仔（Blocky）';
+  $('#dlgText').textContent = d.text;
+  $('#dlgNext').textContent = S.dlg < L.dialog.length - 1 ? '下一句 ▶' : '↺ 再聽一次';
+}
+$('#dlgNext').onclick = () => { S.dlg = (S.dlg + 1) % S.level.dialog.length; renderDialog(); };
+
+/* =========================================================
+   畫布互動
+   ========================================================= */
+function canvasPt(ev) {
+  if (R3.ok) { const p = R3.ground(ev) || { x: -1, y: -1 }; return { x: clamp(p.x, 0, W), y: clamp(p.y, 0, H) }; }
+  const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
+}
+function wrapPt(ev) { const w = $('.stage-wrap').getBoundingClientRect(); return { x: ev.clientX - w.left, y: ev.clientY - w.top }; }
+function hitEntity(p, ev) {
+  if (R3.ok) return R3.pickEntity(ev);
+  for (let i = S.entities.length - 1; i >= 0; i--) { const e = S.entities[i]; if (e.draggable && inRect(p, bbox(e))) return e; } return null;
+}
+function onStageDown(ev) {
+  if (!S || ev.button !== 0) return; ac();
+  const L = S.level, p = canvasPt(ev);
+  $('#labelPop').hidden = true;
+  const hit = (S.tool === 'grab' || L.grabAny) ? hitEntity(p, ev) : null;
+  if (hit) {
+    if (L.onGrab && L.onGrab(S, hit) === false) return;
+    S.drag = { kind: 'grab', ent: hit, off: R3.ok ? { x: 0, y: 0 } : { x: p.x - hit.x, y: p.y - hit.y } }; hit.held = true; ev.currentTarget.setPointerCapture(ev.pointerId); return;
+  }
+  if (S.tool === 'line') {
+    const near = S.lines.findIndex(l => distSeg(p, l.a, l.b) < 12);
+    if (near >= 0) { S.selLine = near; hint(`揀中咗 ${S.lines[near].name}，可以撳「⇄ 反轉方向」改箭嘴方向。`, 'think'); return; }
+  }
+  if (S.tool === 'pick') { L.onPick && L.onPick(S, p); return; }
+  if (['box', 'line', 'zone'].includes(S.tool)) { const sp = wrapPt(ev); S.drag = { kind: S.tool, a: p, b: p, sa: sp, sb: sp }; ev.currentTarget.setPointerCapture(ev.pointerId); }
+}
+function onStageMove(ev) {
+  if (!S || !S.drag) return;
+  const p = canvasPt(ev);
+  if (S.drag.kind === 'grab') { const e = S.drag.ent; e.x = clamp(p.x - S.drag.off.x, 0, W); e.y = clamp(p.y - S.drag.off.y, 0, H); return; }
+  S.drag.b = p; S.drag.sb = wrapPt(ev);
+  if (S.drag.kind === 'box' && R3.ok) {
+    const r = normRect(S.drag.sa, S.drag.sb), sb = $('#selBox');
+    Object.assign(sb.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); sb.hidden = false;
+  }
+}
+function bindStage(el) {
+  el.addEventListener('pointerdown', onStageDown);
+  el.addEventListener('pointermove', onStageMove);
+  el.addEventListener('pointerup', onStageUp);
+}
+bindStage(cv);
+function onStageUp(ev) {
+  if (!S || !S.drag) return;
+  const d = S.drag, L = S.level; S.drag = null;
+  if (d.kind === 'grab') { d.ent.held = false; L.onDrop && L.onDrop(S, d.ent); return; }
+  if (d.kind === 'line') {
+    if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) < 30) return hint('條線太短喇，拖長少少啦！', 'think');
+    const max = L.maxLines || 4;
+    if (S.lines.length >= max) S.lines.shift();
+    S.lines.push({ a: d.a, b: d.b, flash: 0 });
+    S.lines.forEach((l, i) => { l.name = '線 ' + (i + 1); l.id = 'L' + i; });
+    S.selLine = S.lines.length - 1;
+    autoFill('line', S.lines.map(l => l.name));
+    hint(`畫好 ${S.lines[S.selLine].name}！留意中間個箭嘴：箭嘴指去嘅方向 = 「順箭嘴 A ➔ B」。如果指錯，撳「⇄ 反轉方向」。`, 'think');
+    renderRules();
+  } else if (d.kind === 'zone') {
+    const r = normRect(d.a, d.b);
+    if (r.w < 25 || r.h < 25) return hint('個感應框太細喇，拖大少少啦！', 'think');
+    const max = L.maxZones || 4;
+    if (S.zones.length >= max) S.zones.shift();
+    S.zones.push(Object.assign(r, { flash: 0 }));
+    S.zones.forEach((z, i) => { z.name = '區域 ' + 'ABCDEFGH'[i]; z.id = 'Z' + i; });
+    S.entities.forEach(e => { e.inZ = {}; e.dwell = {}; e.fired = {}; });
+    autoFill('zone', S.zones.map(z => z.name));
+    hint(`畫好 ${S.zones[S.zones.length - 1].name}！物件嘅「中心點」入咗呢個框先算「位於區域內」。`, 'think');
+    renderRules();
+  } else if (d.kind === 'box') {
+    $('#selBox').hidden = true;
+    let best = null, bi = 0;
+    if (R3.ok) {
+      const sr = normRect(d.sa, d.sb); if (sr.w < 12 || sr.h < 12) return;
+      for (const e of S.entities) { const er = R3.screenRect(e); const v = er ? iou(sr, er) : 0; if (v > bi) { bi = v; best = e; } }
+    } else {
+      const r = normRect(d.a, d.b); if (r.w < 15 || r.h < 15) return;
+      for (const e of S.entities) { const v = iou(r, bbox(e)); if (v > bi) { bi = v; best = e; } }
+    }
+    L.onBox && L.onBox(S, best, bi, wrapPt(ev));
+  }
+}
+function autoFill(key, names) {
+  S.rules.forEach(r => r.blocks.forEach(b => {
+    if (!(key in b.p)) return;
+    if (b.p[key] && !names.includes(b.p[key])) b.p[key] = '';
+    if (!b.p[key] && names.length === 1) b.p[key] = names[0];
+  }));
+}
+function showLabelPop(pos, options, cb) {
+  const pop = $('#labelPop');
+  pop.innerHTML = '<div class="t">呢個係咩？揀標籤：</div>';
+  options.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.style.background = clsColor(v); b.onclick = () => { pop.hidden = true; cb(v); }; pop.appendChild(b); });
+  pop.hidden = false;
+  const wr = $('.stage-wrap').getBoundingClientRect();
+  pop.style.left = Math.min(pos.x, wr.width - 160) + 'px'; pop.style.top = Math.min(pos.y, wr.height - 110) + 'px';
+}
+
+/* =========================================================
+   開關關卡
+   ========================================================= */
+function openLevel(id) {
+  if (!isUnlocked(id)) return;
+  const L = LEVELS[id];
+  view = 'level';
+  $('#home').hidden = true; $('#levelView').hidden = false; $('#mapBtn').hidden = false;
+  $('#lvTitle').textContent = `${L.num}：${L.title}${L.sub ? ' —— ' + L.sub : ''}`;
+  S = newState(L);
+  S.rules = JSON.parse(JSON.stringify(L.rules || []));
+  S.tool = L.tools.find(k => TOOLS[k].mode) || null;
+  L.init(S, true);
+  R3.setupLevel(L);
+  if (L.autoRun) { S.running = true; L.onTestStart && L.onTestStart(S); }
+  $('#logicArea').hidden = !!L.noRules;
+  $('#noRulesArea').hidden = !L.noRules;
+  $('#noRulesArea').innerHTML = L.noRules ? `<b>📘 本關核心概念</b><br>${L.concept}<br><br><b>🔓 解鎖工具：</b>${L.unlock}<br><br>本關未使用邏輯積木，先專心玩熟左邊嘅鏡頭工具！` : '';
+  $('#addRule').hidden = !L.allowAddRule;
+  const camTip = R3.ok ? '<div class="hintline">🎥 <b>3D 視角：</b>右鍵拖曳（或撳畫面右下「✋ 拖曳轉視角」）旋轉鏡頭，滾輪縮放；想精準劃線可以撳「⬆ 俯視」。</div>' : '';
+  $('#extraBar').innerHTML = (L.extraHTML ? L.extraHTML(S) : `<div class="hintline">💡 <b>核心概念：</b>${L.concept}</div>`) + camTip;
+  L.extraBind && L.extraBind(S);
+  renderToolbar(); renderSteps(); renderPalette(); renderRules(); renderOutputs(); renderDialog();
+  $('#banner').hidden = true;
+  hint(L.firstHint || '我係積木仔！先聽小鏡博士講個難題，再跟住「任務步驟」做啦～');
+  window.scrollTo(0, 0);
+}
+function goHome() {
+  view = 'home';
+  $('#home').hidden = false; $('#levelView').hidden = true; $('#mapBtn').hidden = true; $('#lvTitle').textContent = '';
+  $('#modal').hidden = true;
+  if (S && S.level.id === 'sandbox') camStop();
+  renderMap();
+}
+$('#addRule').onclick = () => { S.rules.push({ label: '規則 ' + (S.rules.length + 1), blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] }); S.activeRule = S.rules.length - 1; renderRules(); };
+$('#mapBtn').onclick = goHome;
+$('#logo').onclick = goHome;
+
+function showWinModal(L) {
+  const next = ORDER.slice(ORDER.indexOf(L.id) + 1).find(isUnlocked);
+  const w = L.win;
+  $('#mbox').innerHTML = `
+    <div class="big">${w.icon || '🎉'}</div>
+    <h2>${w.title}</h2>
+    ${w.badge ? `<div class="badge">🏅 獲得：${w.badge}</div>` : ''}
+    ${w.cert ? `<div class="cert"><h3>${w.cert}</h3><div style="margin-top:6px;color:#78350f">茲證明 小小 AI 工程師 已完成米埔候鳥觀察站終極挑戰<br>晉升為「高級 AI 視覺設計師」</div></div>` : ''}
+    <p>${w.text}</p>
+    <div class="mbtns">
+      <button class="s" id="mStay">留喺度再玩</button>
+      <button class="s" id="mMap">🗺 返回地圖</button>
+      ${next ? `<button class="p" id="mNext">下一關 ➔</button>` : ''}
+    </div>`;
+  $('#modal').hidden = false;
+  $('#mStay').onclick = () => $('#modal').hidden = true;
+  $('#mMap').onclick = goHome;
+  if (next) $('#mNext').onclick = () => { $('#modal').hidden = true; openLevel(next); };
+}
+
+/* =========================================================
+   第一關：AI 嘅「放大鏡」
+   ========================================================= */
+defLevel({
+  id: 'ch1', group: 'chapter', num: '第一關', icon: '🔍', title: 'AI 嘅「放大鏡」', sub: '由全畫面到框選定位', mins: 20,
+  concept: '理解全畫面分類（Image Classification）的限制，認識邊界框（Bounding Box）與物件類別（Class）。',
+  unlock: '【手動框選標記工具】、【AI 物件偵測開關】',
+  tools: ['box', 'detect'], pulseTool: 'box', noRules: true, noReset: true,
+  testLabel: '🚀 啟動 AI 追蹤測試', duration: 6,
+  classes: ['蘋果', '香蕉'], colors: { '蘋果': '#ef4444', '香蕉': '#eab308' },
+  dialog: [
+    { who: 'lens', text: '哎呀！以前我哋用 Teachable Machine 嗰陣，鏡頭一次過望住成幅圖。而家枱面同時有蘋果同香蕉，部機就頭暈啦！' },
+    { who: 'lens', text: '小小工程師，你可唔可以幫 AI 戴上『定位放大鏡』，教佢分開框住唔同嘅嘢？' },
+    { who: 'blocky', text: '試下點擊左邊閃緊嗰個『框選標記』掣，用滑鼠將蘋果同香蕉分開框出嚟啦！' },
+  ],
+  steps: [
+    { t: '點擊【⬚ 框選標記】，拖拉方框包住蘋果，選擇 Class 1: 蘋果（方框變紅色）', done: S => S.labeled && S.labeled['蘋果'] },
+    { t: '再框住香蕉，選擇 Class 2: 香蕉（方框變黃色）', done: S => S.labeled && S.labeled['香蕉'] },
+    { t: '按【🚀 啟動 AI 追蹤測試】，睇 AI 用框緊貼住滾動嘅水果，並顯示座標 (X, Y)', done: S => S.won },
+  ],
+  firstHint: '試下點擊左邊閃緊嗰個『框選標記』掣，用滑鼠將蘋果同香蕉分開框出嚟啦！',
+  init(S) {
+    S.show = { box: false, center: false, id: false, trail: false };
+    S.apple = spawn(S, '蘋果', { x: 250, y: 300, w: 96, h: 96, emoji: '🍎', size: 84, detect: false });
+    S.banana = spawn(S, '香蕉', { x: 560, y: 300, w: 128, h: 100, emoji: '🍌', size: 104, detect: false });
+    S.labeled = {}; S.conf = 51; S.confT = 0; S.showCoords = false;
+  },
+  canTest: S => (S.labeled['蘋果'] && S.labeled['香蕉']) ? null : '要先將蘋果同香蕉都框選並貼上標籤，AI 先識跟蹤佢哋喔！',
+  onBox(S, best, bi, pos) {
+    if (!best || bi < .15) return hint('個框要包住蘋果或者香蕉喔！試下拖拉一個啱啱好包住佢嘅方框。', 'think');
+    showLabelPop(pos, [['蘋果', 'Class 1: 蘋果'], ['香蕉', 'Class 2: 香蕉']], v => {
+      if (v !== best.cls) return hint(`嗯…呢個睇落唔似「${v}」喎！再睇清楚啲先貼標籤。`, 'sad');
+      best.detect = true; S.show.box = true; S.labeled[v] = true; renderToolbar();
+      if (S.labeled['蘋果'] && S.labeled['香蕉']) hint('兩樣都框好啦！撳「🚀 啟動 AI 追蹤測試」，睇下 AI 識唔識跟住佢哋！', 'happy');
+      else hint(`做得好！${v}嘅框變咗${v === '蘋果' ? '紅' : '黃'}色。再框埋另一樣啦！`, 'happy');
+    });
+  },
+  onTestStart(S) { S.showCoords = true; },
+  scene3D(R) {
+    R.rim(40, 195, 720, 220, 16, 0x92400e);
+    for (const [x, y] of [[50, 205], [740, 205], [50, 405], [740, 405]]) R.cyl(x, y, 7, 4, 0x78350f);
+    R.box(0, -30, 800, 30, 170, 0xfcd34d);
+    R.rim(200, 438, 400, 110, 22, 0x334155);
+  },
+  update(S, dt) {
+    if (!S.won && !S.running) {
+      S.confT -= dt; if (S.confT <= 0) { S.confT = .12; S.conf = 49 + Math.round(Math.random() * 2); }
+      if (Math.random() < dt * 6) S.parts.push({ x: rand(520, 545), y: 448, vx: rand(-10, 10), vy: rand(-50, -30), life: 1.6, max: 1.6, r: rand(8, 14), color: 'rgba(100,116,139,.45)', grow: true });
+    }
+    if (S.running) {
+      const a = S.apple, b = S.banana;
+      const ax = 250 + Math.sin(S.t * 1.7) * 130, bx = 570 + Math.sin(S.t * 1.3 + 1.5) * 130;
+      a.rot = (a.rot || 0) + (ax - a.x) / 45; b.rot = (b.rot || 0) + (bx - b.x) / 60; a.x = ax; b.x = bx;
+    }
+  },
+  onWin(S) { S.upgraded = true; S.parts = []; },
+  drawBg(c, S) {
+    c.fillStyle = '#fef3c7'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fde68a'; for (let x = 0; x < W; x += 60) c.fillRect(x, 0, 30, 190);
+    txt(c, '🧪 智慧城市 AI 實驗室', 400, 40, { size: 22, color: '#92400e', weight: 900 });
+    c.fillStyle = '#92400e'; rr(c, 40, 195, 720, 220, 18); c.fill();
+    c.fillStyle = '#b45309'; rr(c, 48, 203, 704, 204, 14); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 2; for (let y = 240; y < 400; y += 40) { c.beginPath(); c.moveTo(56, y); c.lineTo(744, y); c.stroke(); }
+    const up = S.upgraded;
+    c.fillStyle = up ? '#0284c7' : '#475569'; rr(c, 200, 438, 400, 110, 18); c.fill();
+    if (!up) {
+      txt(c, '📟 舊款 Teachable Machine 分類機（全畫面分類）', 400, 458, { color: '#fff', size: 14 });
+      const bar = (y, lab, v, col) => { txt(c, lab, 270, y, { color: '#fff', size: 13 }); c.fillStyle = '#1e293b'; rr(c, 310, y - 9, 220, 18, 9); c.fill(); c.fillStyle = col; rr(c, 310, y - 9, 220 * v / 100, 18, 9); c.fill(); txt(c, v + '%', 560, y, { color: '#fff', size: 13 }); };
+      bar(490, '蘋果', S.conf, '#ef4444'); bar(520, '香蕉', 100 - S.conf, '#eab308');
+      txt(c, '⚠️ 頭暈中', 548, 458, { color: '#fecaca', size: 12, align: 'left' });
+    } else {
+      txt(c, '🛰 雷達鏡頭（物件偵測 Object Detection）', 400, 470, { color: '#fff', size: 17 });
+      txt(c, '✓ 知道「有咩（Class）」 ✓ 知道「喺邊度（Bounding Box）」', 400, 505, { color: '#bae6fd', size: 13 });
+    }
+  },
+  outHTML: () => `<div class="device"><div class="bigicon" id="m1Icon">📟</div><div><div class="dv-name">鏡頭機器狀態</div><b id="m1Txt">分類機頭暈中（冒煙）</b></div></div>
+    <div class="device col"><div class="dv-name">🏷 已標記物件</div><div id="m1List" class="snaps">（未有）</div></div>`,
+  outUpdate(S) {
+    $('#m1Icon').textContent = S.upgraded ? '🛰' : '📟';
+    $('#m1Txt').textContent = S.upgraded ? '已升級為「雷達鏡頭」！' : (S.running ? 'AI 追蹤測試中…' : '分類機頭暈中（冒煙）');
+    const ls = S.entities.filter(e => e.detect !== false).map(e => `<div>${e.cls}：X=${e.x | 0}, Y=${e.y | 0}</div>`).join('');
+    $('#m1List').innerHTML = ls || '（未有）';
+  },
+  monitor: S => [['分類機信心度', `蘋果 ${S.conf}% / 香蕉 ${100 - S.conf}%`], ['已標記類別', Object.keys(S.labeled).join('、') || '—'], ...S.entities.filter(e => e.detect !== false).map(e => [`${e.cls} 座標`, `(${e.x | 0}, ${e.y | 0})`])],
+  win: { icon: '🛰', title: '雷達鏡頭升級成功！', text: '舊分類機停止冒煙並升級成「雷達鏡頭」！小鏡博士拍手：「太好啦！而家 AI 唔單止知道畫面『有咩（Class）』，仲知道佢哋『喺邊度（Bounding Box）』！」' },
+});
+
+/* =========================================================
+   第二關：物件身份證
+   ========================================================= */
+const TRACK = { cx: 360, cy: 255, rx: 250, ry: 150 };
+defLevel({
+  id: 'ch2', group: 'chapter', num: '第二關', icon: '🪪', title: '俾物件一張「身份證」', sub: '中心點與追蹤編號', mins: 20,
+  concept: '認識物件中心點（Centroid）與獨立追蹤編號（Object ID），理解點解同一類別嘅多件物品唔會撈亂。',
+  unlock: '【顯示中心點（紅點）】、【顯示 ID 身份證】、【軌跡雷達線】',
+  tools: ['center', 'id', 'trail', 'grab'], pulseTool: 'center', noRules: true, autoRun: true,
+  classes: ['玩具車'], colors: { '玩具車': '#3b82f6' },
+  dialog: [
+    { who: 'lens', text: '考下你！呢三架都係『玩具車』，但係啱啱第二架車偷食咗我塊餅乾！🍪' },
+    { who: 'lens', text: '如果全部都叫『玩具車』，AI 點知邊架打邊架？而且架車咁大架，用車頭定車尾去計位置好呢？' },
+    { who: 'blocky', text: '開啟『中心點』同『ID 編號』功能，幫每架車派發獨一無二嘅身份證啦！' },
+  ],
+  steps: [
+    { t: '打開【● 顯示中心點】：每架車正中央亮起發光紅點', done: S => S.show.center },
+    { t: '打開【〰 軌跡雷達】：睇見紅點行過嘅尾巴', done: S => S.show.trail },
+    { t: '打開【🪪 顯示 ID 身份證】：三架車頭頂出現 #1、#2、#3', done: S => S.show.id },
+    { t: '小挑戰：用【✋ 捉物件】捉住 玩具車 #2，將佢嘅「中心點」準確擺入右下角維修車位', done: S => S.parked },
+  ],
+  init(S) {
+    S.show = { box: true, center: false, id: false, trail: false };
+    for (let i = 0; i < 3; i++) spawn(S, '玩具車', { ang: i * Math.PI * 2 / 3 + .4, w: 74, h: 50, emoji: '🚙', size: 58, draggable: true, onTrack: true, model: 'toycar' });
+    S.spot = { x: 640, y: 450, w: 130, h: 90 }; S.spotState = 'idle'; S.spotT = 0; S.parked = false;
+  },
+  onToggle(S, k) {
+    if (k === 'center' && S.show.center) hint('見到紅點未？AI 用物件「正中間」嘅一點代表佢嘅位置，唔理車頭定車尾！', 'happy');
+    if (k === 'id' && S.show.id) hint('而家每架車都有自己嘅 ID 身份證！就算外表一樣，AI 都認得邊架打邊架。去捉 #2 啦！', 'happy');
+    if (k === 'trail' && S.show.trail) hint('軌跡雷達會畫出中心點行過嘅路線，AI 就係咁樣持續追蹤同一個 ID。', 'happy');
+  },
+  update(S, dt) {
+    for (const e of S.entities) {
+      if (!e.onTrack || e.held) continue;
+      e.ang += .55 * dt;
+      e.x = TRACK.cx + TRACK.rx * Math.cos(e.ang); e.y = TRACK.cy + TRACK.ry * Math.sin(e.ang);
+      e.flip = -Math.sin(e.ang) > 0;
+    }
+    if (S.spotT > 0) { S.spotT -= dt; if (S.spotT <= 0 && S.spotState === 'warn') S.spotState = 'idle'; }
+  },
+  onGrab(S, e) {
+    if (S.parked) return false;
+    if (!S.show.id) { hint('先打開「🪪 顯示 ID 身份證」，咁先知邊架係 #2！', 'sad'); return false; }
+  },
+  onDrop(S, e) {
+    const back = () => { e.ang = Math.atan2((e.y - TRACK.cy) / TRACK.ry, (e.x - TRACK.cx) / TRACK.rx); e.onTrack = true; };
+    if (e.idn !== 2) { hint(`呢架係「玩具車 #${e.idn}」，唔係 #2 喔！睇清楚頭頂嘅身份證。`, 'sad'); return back(); }
+    if (inRect(e, S.spot)) {
+      e.onTrack = false; e.x = S.spot.x + S.spot.w / 2; e.y = S.spot.y + S.spot.h / 2; e.flip = false;
+      S.spotState = 'ok'; S.parked = true; e.draggable = false;
+    } else if (overlap(bbox(e), S.spot)) {
+      S.spotState = 'warn'; S.spotT = 1.6; hint('中心點未進入喔！車邊掂到車位唔算，AI 係睇「中心點」㗎！', 'sad'); back();
+    } else back();
+  },
+  tick: S => S.parked ? { ok: true } : null,
+  scene3D(R) {
+    [[40, 40], [760, 50], [40, 300], [130, 520], [560, 520], [700, 250]].forEach(([x, y]) => R.tree(x, y, .9));
+    [[300, 470], [330, 490], [460, 30]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) R.cyl(x, y, 13, 9, 0x111827, k * 10); });
+    R.box(TRACK.cx + TRACK.rx - 50, TRACK.cy - 8, 6, 16, 70, 0xe5e7eb); R.box(TRACK.cx + TRACK.rx + 44, TRACK.cy - 8, 6, 16, 70, 0xe5e7eb);
+    R.box(TRACK.cx + TRACK.rx - 50, TRACK.cy - 8, 100, 16, 14, 0xef4444, 70);
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#4ade80'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#22c55e'; for (let i = 0; i < 40; i++) c.fillRect((i * 97) % W, (i * 53) % H, 4, 10);
+    c.save(); c.strokeStyle = '#475569'; c.lineWidth = 84; c.beginPath(); c.ellipse(TRACK.cx, TRACK.cy, TRACK.rx, TRACK.ry, 0, 0, 7); c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([16, 14]); c.beginPath(); c.ellipse(TRACK.cx, TRACK.cy, TRACK.rx, TRACK.ry, 0, 0, 7); c.stroke(); c.restore();
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#111'; c.fillRect(TRACK.cx + TRACK.rx - 42 + i * 14, TRACK.cy - 6, 14, 12); }
+    txt(c, '🏁 迷你玩具賽車場', TRACK.cx, TRACK.cy, { size: 20, color: '#14532d', weight: 900 });
+    const sp = S.spot, st = S.spotState;
+    const col = st === 'ok' ? '#22c55e' : (st === 'warn' && Math.floor(S.clock * 6) % 2 ? '#facc15' : '#f8fafc');
+    c.fillStyle = 'rgba(15,23,42,.35)'; rr(c, sp.x, sp.y, sp.w, sp.h, 10); c.fill();
+    c.setLineDash([8, 6]); c.lineWidth = 4; c.strokeStyle = col; rr(c, sp.x, sp.y, sp.w, sp.h, 10); c.stroke(); c.setLineDash([]);
+    txt(c, '🔧 維修車位', sp.x + sp.w / 2, sp.y - 14, { color: '#fff', stroke: '#14532d', size: 14 });
+    c.fillStyle = col; c.beginPath(); c.arc(sp.x + sp.w - 12, sp.y + 12, 8, 0, 7); c.fill();
+    if (st === 'warn') txt(c, '中心點未進入喔！', sp.x + sp.w / 2, sp.y + sp.h + 14, { color: '#facc15', stroke: '#000', size: 13 });
+    if (!S.parked) emoji(c, '🍪', 60, 500, 30);
+  },
+  outHTML: () => `<div class="device"><div class="lamp" id="spotLamp"></div><div><div class="dv-name">維修車位感應燈</div><b id="spotTxt">等待 玩具車 #2</b></div></div>
+    <div class="device col"><div class="dv-name">🪪 車輛身份證登記表</div><div id="carList" class="snaps"></div></div>`,
+  outUpdate(S) {
+    $('#spotLamp').className = 'lamp' + (S.spotState === 'ok' ? ' g' : S.spotState === 'warn' ? ' y' : '');
+    $('#spotTxt').textContent = S.spotState === 'ok' ? '玩具車 #2 泊位成功！' : S.spotState === 'warn' ? '中心點未進入！' : '等待 玩具車 #2';
+    $('#carList').innerHTML = S.entities.map(e => `<div>${S.show.id ? '玩具車 #' + e.idn : '玩具車（未有 ID）'}　中心點 (${e.x | 0}, ${e.y | 0})</div>`).join('');
+  },
+  monitor: S => S.entities.map(e => [S.show.id ? `玩具車 #${e.idn}` : '玩具車 ?', S.show.center ? `中心點 (${e.x | 0}, ${e.y | 0})` : '中心點：未開啟']),
+  win: { icon: '🔧', title: '玩具車 #2 成功泊位！', text: '玩具車 #2 成功泊位，亮起綠燈！小鏡博士：「記住啦！AI 睇位置係睇『中心點』，而認住『ID 編號』就可以確保同一架車唔會被重複計數十幾次！」' },
+});
+
+/* =========================================================
+   第三關：空間魔法線
+   ========================================================= */
+function walker(S, dir) {
+  const em = ['🧒', '👧', '👦'][Math.floor(Math.random() * 3)];
+  spawn(S, '學生', { x: dir > 0 ? -30 : 830, y: rand(225, 335), w: 46, h: 58, emoji: em, size: 50, vx: dir * 135, goingIn: dir > 0 });
+}
+defLevel({
+  id: 'ch3', group: 'chapter', num: '第三關', icon: '🪄', title: '空間魔法線', sub: '劃線與方向感應', mins: 25,
+  concept: '學習虛擬絆線（Tripwire）、穿越判定（Line Crossing）以及方向性（A ➔ B 與 B ➔ A 的分別）。',
+  unlock: '【劃感應線工具（連方向切換）】、中區【過線邏輯積木】、右區【電子計數器】',
+  tools: ['line', 'flip', 'clear', 'center', 'id', 'trail'], pulseTool: 'line', maxLines: 1, needLines: 1, duration: 14.5,
+  classes: ['學生'], counters: ['入館人數'], sounds: ['叮咚聲', '警報聲'],
+  palette: [{ type: 'counter', p: { name: '入館人數', delta: '1' } }, { type: 'sound', p: { name: '叮咚聲' } }, { type: 'sound', p: { name: '警報聲' } }],
+  rules: [{ label: '過線計數規則', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] }],
+  dialog: [
+    { who: 'lens', text: '圖書館主任想統計今日有幾多人『入館』睇書，行出嚟嗰啲唔計數㗎！' },
+    { who: 'lens', text: '我哋點樣喺門口設下一條隱形魔法線？' },
+    { who: 'blocky', text: '揀【劃感應線】，喺圖書館門口由上至下拉一條紅線，再確保箭嘴指向圖書館入面（由左向右）！' },
+  ],
+  steps: [
+    { t: '揀【╱ 劃感應線】，喺圖書館門口由上至下拉出一條紅線（自動命名為 線 1）', done: S => S.lines.length > 0 },
+    { t: '確保箭嘴指向圖書館內部（由左向右）；指錯就撳【⇄ 反轉方向】', done: S => S.lines[0] && lineNormal(S.lines[0]).x > .5 },
+    { t: '喺中區砌積木：當 [學生] 中心點穿過 [線 1]（順箭嘴 A ➔ B）➔ 計數器 [入館人數] +1、播放 [叮咚聲]', done: () => rulesComplete() },
+    { t: '按【▶ 開始測試】：5 人入館、2 人出館，計數牌要準確停喺 5', done: S => S.won },
+  ],
+  schedule: [0.2, 1.4, 2.4, 3.3, 4.6, 5.5, 6.7].map((t, i) => ({ t, fn: S => walker(S, [1, 1, -1, 1, -1, 1, 1][i]) })),
+  init(S) { },
+  update(S, dt) {
+    for (const e of S.entities) { e.x += e.vx * dt; e.y += Math.sin(S.clock * 9 + e.idn) * .3; if (e.x < -60 || e.x > 860) e.alive = false; }
+  },
+  scene3D(R) {
+    R.box(430, 0, 20, 205, 100, 0x334155); R.box(430, 355, 20, 205, 100, 0x334155);
+    const cols = [0xef4444, 0x3b82f6, 0x22c55e, 0xeab308, 0xa855f7, 0xf97316];
+    for (const [x, y] of [[500, 30], [650, 30], [500, 490], [650, 490]]) {
+      R.box(x, y, 120, 40, 64, 0x92400e);
+      for (let i = 0; i < 10; i++) R.box(x + 6 + i * 11, y + 8, 8, 24, rand(16, 26), cols[i % 6], 64);
+    }
+    R.box(0, -24, 800, 24, 100, 0xcbd5e1);
+  },
+  onCross(S, e, L, dir, any) { if (any) for (let i = 0; i < 14; i++) S.parts.push({ x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), life: .6, max: .6, r: 3, color: '#4ade80' }); },
+  checkWin(S) {
+    const c = S.counters['入館人數'];
+    const ins = S.events.filter(x => x.e.goingIn).length, outs = S.events.filter(x => !x.e.goingIn).length;
+    if (c === 5) return { ok: true };
+    if (ins + outs === 0) return { msg: '冇人穿過你條線！條線要擺喺圖書館門口，等每個公仔嘅中心點都會穿過佢。' };
+    if (ins < 5) return { msg: `有啲入館學生冇穿過條線（只係 ${ins} 個穿過）。將條線拉長啲，由門口頂拉到門口底。` };
+    if (c === 2) return { msg: '計咗出館嘅 2 個人！箭嘴方向反咗，撳「⇄ 反轉方向」，或者改揀另一個方向。' };
+    if (c === 7) return { msg: '入館同出館都計埋（7）！方向唔好揀「任何方向」，要揀跟住箭嘴入館嘅方向。' };
+    if (c === 0) return { msg: '計數器一直係 0：檢查下方向設定同箭嘴有冇對應，同埋有冇加「入館人數 +1」積木。' };
+    return { msg: `計數器顯示 ${c}，但正確答案係 5。檢查下積木同箭嘴方向啦！` };
+  },
+  drawBg(c) {
+    c.fillStyle = '#e2e8f0'; c.fillRect(0, 0, 430, H);
+    c.strokeStyle = '#cbd5e1'; c.lineWidth = 1; for (let x = 0; x < 430; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(430, y); c.stroke(); }
+    c.fillStyle = '#fcd9a8'; c.fillRect(450, 0, 350, H);
+    c.strokeStyle = 'rgba(146,64,14,.15)'; for (let y = 0; y < H; y += 24) { c.beginPath(); c.moveTo(450, y); c.lineTo(800, y); c.stroke(); }
+    c.fillStyle = '#334155'; c.fillRect(430, 0, 20, 205); c.fillRect(430, 355, 20, 205);
+    const shelf = (x, y) => { c.fillStyle = '#92400e'; c.fillRect(x, y, 120, 40); const cols = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316']; for (let i = 0; i < 12; i++) { c.fillStyle = cols[i % 6]; c.fillRect(x + 4 + i * 9.5, y + 4, 7, 32); } };
+    shelf(500, 30); shelf(650, 30); shelf(500, 490); shelf(650, 490);
+    txt(c, '🚶 走廊', 200, 40, { size: 20, color: '#475569' });
+    txt(c, '📚 圖書館', 640, 110, { size: 22, color: '#92400e', weight: 900 });
+    txt(c, '大門', 440, 280, { size: 13, color: '#64748b' });
+    txt(c, '入館 ➔', 360, 190, { size: 13, color: '#16a34a' }); txt(c, '⬅ 出館', 360, 372, { size: 13, color: '#64748b' });
+  },
+  outHTML: () => `<div class="device"><div class="bigicon">🚪</div><div><div class="dv-name">圖書館門口感應器</div><b id="c3Txt">待命</b></div></div>`,
+  outUpdate(S) { $('#c3Txt').textContent = S.lines.length ? `${S.lines[0].name} 已設置（箭嘴向${lineNormal(S.lines[0]).x > 0 ? '右 ➔ 館內' : '左 ➔ 走廊'}）` : '未設置感應線'; },
+  win: { icon: '🎊', title: '入館人數準確停喺 5！', text: '每當入館公仔嘅中心點穿過 線 1，紅線即刻閃翠綠色並響起「叮咚！」；出館公仔穿過時，線閃灰色且唔計數。最終計數牌準確停喺 5，灑落彩紙過關！' },
+});
+
+/* =========================================================
+   第四關：隱形感應區
+   ========================================================= */
+function hand(S, kind, from, y) { return spawn(S, '手掌', { x: from, y, w: 84, h: 88, emoji: from < 400 ? '🤚' : '✋', size: 80, kind, phase: 'in', st: 0, dir: from < 400 ? 1 : -1 }); }
+defLevel({
+  id: 'ch4', group: 'chapter', num: '第四關', icon: '🧴', title: '隱形感應區', sub: '區域框與停留時間', mins: 25,
+  concept: '認識感應區域（ROI / Zone）與停留時間（Dwell Time / 防誤觸計時），明白如何過濾「路過」的誤判。',
+  unlock: '【畫感應框工具】、【停留秒數條件積木】',
+  tools: ['zone', 'clear', 'center', 'id'], pulseTool: 'zone', maxZones: 1, needZones: 1, duration: 11.5, view3d: 'wall',
+  scene3D(R, T) {
+    R.box(330, 20, 140, 150, 60, 0xf8fafc);
+    R.box(355, 45, 90, 60, 64, 0x7dd3fc);
+    R.box(372, 160, 56, 14, 72, 0x64748b);
+    const n = new T.Mesh(new T.ConeGeometry(9, 20, 16), R.mat(0x475569)); n.rotation.x = Math.PI; n.position.copy(R.P(400, 182, 66)); R.props.add(n);
+    R.light = R.ball(455, 35, 7, 0xf87171, 64);
+  },
+  update3D(S, R) { R.light.material.color.setHex(S.sprayT > 0 ? 0x22c55e : 0xf87171); R.light.material.emissive.setHex(S.sprayT > 0 ? 0x166534 : 0x450a0a); },
+  classes: ['手掌'], devices: ['噴出洗手液動畫'], sounds: ['噴霧聲', '叮咚聲'],
+  palette: [{ type: 'dwell', p: { sec: '' } }, { type: 'device', p: { name: '噴出洗手液動畫' } }, { type: 'sound', p: { name: '噴霧聲' } }],
+  rules: [{ label: '搓手液感應規則', blocks: [{ type: 'inZone', p: { cls: '', zone: '' } }] }],
+  dialog: [
+    { who: 'lens', text: '大件事啦！部搓手液機太敏感，有人行過揮一揮手佢就亂噴，搞到成地都係！' },
+    { who: 'lens', text: '你可唔可以幫噴嘴畫個感應區，規定隻手要『定住滿 2 秒』先至噴液？' },
+    { who: 'blocky', text: '用【畫感應框】喺噴嘴正下方拉個藍色方框，再加一粒「連續停留時間」條件積木！' },
+  ],
+  steps: [
+    { t: '揀【▢ 畫感應框】，喺噴嘴正下方拉出半透明藍色方框 區域 A', done: S => S.zones.length > 0 },
+    { t: '砌積木：當 [手掌] 中心點位於 [區域 A] 內', done: S => S.rules[0].blocks[0].p.cls && S.rules[0].blocks[0].p.zone },
+    { t: '加條件：並且 連續停留時間 ≥ [2.0] 秒', done: S => S.rules[0].blocks.some(b => b.type === 'dwell' && b.p.sec) },
+    { t: '加動作：虛擬裝置 [噴出洗手液動畫] + 播放音效 [噴霧聲]', done: S => S.rules[0].blocks.some(b => b.type === 'device') },
+    { t: '按【▶ 開始測試】：揮過嘅手唔可以噴，停低嘅手先噴', done: S => S.won },
+  ],
+  schedule: [
+    { t: .4, fn: S => hand(S, 'swipe', -60, 285) },
+    { t: 2.4, fn: S => hand(S, 'stay', 860, 290) },
+    { t: 8.6, fn: S => hand(S, 'swipe', 860, 270) },
+  ],
+  init(S) { S.sprayT = 0; S.sprayEnts = []; },
+  update(S, dt) {
+    for (const h of S.entities) {
+      if (h.kind === 'swipe') { h.x += h.dir * 650 * dt; if (h.x < -80 || h.x > 880) h.alive = false; }
+      else if (h.phase === 'in') { h.x -= 320 * dt; if (h.x <= 400) { h.x = 400; h.phase = 'stay'; } }
+      else if (h.phase === 'stay') { h.st += dt; if (h.st >= 3.3) h.phase = 'out'; }
+      else { h.x += 320 * dt; if (h.x > 880) h.alive = false; }
+    }
+    if (S.sprayT > 0) { S.sprayT -= dt; for (let i = 0; i < 4; i++) S.parts.push({ x: 400 + rand(-6, 6), y: 182, vx: rand(-50, 50), vy: rand(120, 260), g: 300, life: .7, max: .7, r: rand(2, 4), color: '#93c5fd' }); }
+  },
+  onDevice(S, name, e) { if (name === '噴出洗手液動畫') { S.sprayT = 1; S.sprayEnts.push(e); } },
+  checkWin(S) {
+    const se = S.sprayEnts;
+    if (se.length === 1 && se[0].kind === 'stay') return { ok: true };
+    if (se.some(e => e.kind === 'swipe')) return { msg: '揮一揮手經過都噴咗！加一粒「連續停留時間 ≥ 2.0 秒」條件積木，過濾路過嘅手。' };
+    if (se.length === 0) {
+      const dw = S.rules[0].blocks.find(b => b.type === 'dwell');
+      if (dw && parseFloat(dw.p.sec) > 3) return { msg: `停留時間設咗 ${dw.p.sec} 秒，太長喇！停低嘅手只係等大約 3 秒，試下改做 2.0 秒。` };
+      return { msg: '一次都冇噴！感應框要畫喺噴嘴正下方，包住隻手停低嘅位置，同埋記得加「噴出洗手液動畫」動作。' };
+    }
+    return { msg: '同一隻手噴咗幾次？檢查下規則啦。' };
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#e0f2fe'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#bae6fd'; for (let x = 0; x < W; x += 50) for (let y = 0; y < H; y += 50) if ((x + y) % 100 === 0) c.fillRect(x, y, 50, 50);
+    c.fillStyle = '#f8fafc'; rr(c, 330, 20, 140, 150, 18); c.fill(); c.strokeStyle = '#94a3b8'; c.lineWidth = 3; rr(c, 330, 20, 140, 150, 18); c.stroke();
+    c.fillStyle = '#7dd3fc'; rr(c, 355, 45, 90, 60, 10); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(365, 75, 70, 22);
+    txt(c, 'AI 搓手液機', 400, 125, { size: 14, color: '#0369a1' });
+    c.fillStyle = S.sprayT > 0 ? '#22c55e' : '#f87171'; c.beginPath(); c.arc(455, 35, 6, 0, 7); c.fill();
+    c.fillStyle = '#64748b'; c.beginPath(); c.moveTo(385, 170); c.lineTo(415, 170); c.lineTo(405, 184); c.lineTo(395, 184); c.fill();
+    txt(c, '⬇ 噴嘴', 450, 182, { size: 12, color: '#475569' });
+    c.fillStyle = '#cbd5e1'; c.fillRect(0, 470, W, 90);
+    if (S.messy) for (let i = 0; i < S.messy; i++) { c.fillStyle = 'rgba(147,197,253,.6)'; c.beginPath(); c.ellipse(200 + i * 160, 510, 50, 12, 0, 0, 7); c.fill(); }
+  },
+  outHTML: () => `<div class="device"><div class="bigicon" id="dispIc">🧴</div><div><div class="dv-name">虛擬裝置：智能搓手液機</div><b id="dispTxt">待機中</b></div></div>
+    <div class="device col"><div class="dv-name">噴液紀錄</div><div id="sprayList" class="snaps">（未有）</div></div>`,
+  outUpdate(S) {
+    $('#dispIc').textContent = S.sprayT > 0 ? '💦' : '🧴';
+    $('#dispTxt').textContent = S.sprayT > 0 ? '噴緊洗手液！' : '待機中';
+    $('#sprayList').innerHTML = S.sprayEnts.map(e => `<div>💧 手掌 #${e.idn} ${e.kind === 'stay' ? '（停低咗）' : '（只係揮過！誤噴）'}</div>`).join('') || '（未有）';
+  },
+  win: { icon: '🎖️', title: '成功防止誤噴！', badge: '初級視覺工程師徽章', text: '第一隻手快速掃過 區域 A，讀條轉咗少少就消失，無誤噴！第二隻手停喺 區域 A，讀條由 0 秒轉滿一圈到 2.0 秒，感應框變綠，成功噴出洗手液！小鏡博士頒發「初級視覺工程師徽章」，正式開啟「智慧城市地圖」！' },
+});
+
+/* =========================================================
+   場景一：智能交通燈與衝燈攝影機
+   ========================================================= */
+const LANES = [272, 348], STOPX = 480;
+defLevel({
+  id: 's1', group: 'scene', num: '場景一', icon: '🚦', title: '智能交通燈與衝燈攝影機', sub: '空間穿越 + 狀態變數邏輯', mins: 35,
+  concept: '複合邏輯 AND：空間過線 + 外部紅綠燈狀態變數。',
+  tools: ['line', 'flip', 'clear', 'center', 'id', 'trail'], maxLines: 1, needLines: 1, duration: 30, caughtLabel: '違規！',
+  classes: ['私家車', '巴士'], groups: { '任何車輛': ['私家車', '巴士'] }, colors: { '私家車': '#ef4444', '巴士': '#f59e0b' },
+  states: { '交通燈': ['綠燈', '黃燈', '紅燈'] }, lineLabels: ['停止線'],
+  counters: ['私家車總數', '巴士總數', '違規衝燈次數'], devices: ['亮起紅色警號燈'], sounds: ['咔嚓聲', '叮咚聲'],
+  palette: [
+    { type: 'counter', p: { name: '私家車總數', delta: '1' } }, { type: 'counter', p: { name: '巴士總數', delta: '1' } }, { type: 'counter', p: { name: '違規衝燈次數', delta: '1' } },
+    { type: 'state', p: { var: '交通燈', val: '' } }, { type: 'snapshot', p: {} }, { type: 'device', p: { name: '亮起紅色警號燈' } }, { type: 'sound', p: { name: '叮咚聲' } },
+  ],
+  rules: [
+    { label: '任務 1A ① 私家車分流統計', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] },
+    { label: '任務 1A ② 巴士分流統計', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] },
+    { label: '任務 1B 衝紅燈執法相機', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] },
+  ],
+  dialog: [
+    { who: 'lens', text: '學校門口條馬路經常車來車往，交通署希望安裝一套智能鏡頭！' },
+    { who: 'lens', text: '佢既要統計每日經過嘅私家車同巴士數量，又要喺紅燈時自動捉拍衝紅燈嘅違規車輛！' },
+    { who: 'blocky', text: '先喺停車白線劃 線 1，砌兩條統計規則；再用「系統狀態 [交通燈] == [紅燈]」條件，砌一部衝燈相機！' },
+  ],
+  steps: [
+    { t: '喺馬路停車白線位置劃出 線 1（停止線），箭嘴要跟車行方向（向右）', done: S => S.lines[0] && lineNormal(S.lines[0]).x > .5 },
+    { t: '任務 1A：設定兩組積木，分別統計穿過白線嘅「私家車總數」同「巴士總數」', done: S => S.rules.slice(0, 2).every(r => r.blocks.some(b => b.type === 'counter') && r.blocks[0].p.cls) },
+    { t: '任務 1B：當 [任何車輛] 穿過 [線 1] 並且 [交通燈] == [紅燈] ➔ 閃光燈截圖、違規衝燈次數 +1、亮起紅色警號燈', done: S => S.rules[2].blocks.some(b => b.type === 'state' && b.p.val === '紅燈') },
+    { t: '按【▶ 開始測試】：30 秒內三個計數器都要準確', done: S => S.won },
+  ],
+  init(S) { S.lightT = 0; S.vars['交通燈'] = '綠燈'; S.spawnT = [0, 1.2]; S.violCount = 0; S.sirenT = 0; },
+  onTestStart(S) { S.entities = []; S.lightT = 0; },
+  update(S, dt) {
+    S.lightT += dt;
+    const cy = S.lightT % 14; S.vars['交通燈'] = cy < 6 ? '綠燈' : cy < 8 ? '黃燈' : '紅燈';
+    if (S.sirenT > 0) S.sirenT -= dt;
+    LANES.forEach((ly, li) => {
+      S.spawnT[li] -= dt;
+      const lane = S.entities.filter(e => e.lane === li).sort((a, b) => b.x - a.x);
+      const lastV = lane[lane.length - 1];
+      if (S.spawnT[li] <= 0 && (!lastV || lastV.x - lastV.w / 2 > 40)) {
+        const bus = Math.random() < .3;
+        spawn(S, bus ? '巴士' : '私家車', bus ? { x: -60, y: ly - 4, w: 100, h: 58, emoji: '🚌', size: 84, speed: 95, lane: li, flip: true, model: 'bus' } : { x: -40, y: ly, w: 70, h: 42, emoji: '🚗', size: 60, speed: rand(120, 145), lane: li, flip: true, model: 'car' });
+        S.spawnT[li] = rand(2.0, 3.6);
+      }
+      let leaderBack = Infinity;
+      for (const v of lane) {
+        let limit = leaderBack - 16 - v.w / 2;
+        const front = v.x + v.w / 2, light = S.vars['交通燈'];
+        if (light !== '綠燈' && front <= STOPX - 4 && !v.violator) {
+          if (!v.decided && light === '紅燈' && front > STOPX - 110 && leaderBack > STOPX + 10) {
+            v.decided = true;
+            if (S.running && S.violCount < 3 && (S.violCount === 0 || Math.random() < .4)) { v.violator = true; S.violCount++; v.speed *= 1.25; }
+          }
+          if (!v.violator) limit = Math.min(limit, STOPX - 6 - v.w / 2);
+        }
+        v.x = Math.max(v.x, Math.min(v.x + v.speed * dt, limit));
+        leaderBack = v.x - v.w / 2;
+        if (v.x > 900) v.alive = false;
+      }
+    });
+  },
+  onDevice(S, n) { if (n === '亮起紅色警號燈') S.sirenT = 2.2; },
+  scene3D(R) {
+    R.box(40, 40, 300, 150, 120, 0xfde68a); R.box(34, 34, 312, 162, 10, 0xb45309, 120);
+    for (let i = 0; i < 5; i++) for (const a of [25, 72]) R.box(60 + i * 55, 188, 36, 4, 30, 0x60a5fa, a);
+    R.box(170, 186, 40, 6, 50, 0x92400e);
+    R.cyl(600, 185, 4, 170, 0x334155);
+    R.box(585, 176, 30, 22, 80, 0x1e293b, 150);
+    R.lamps = { '紅燈': R.ball(600, 199, 9, 0x334155, 214), '黃燈': R.ball(600, 199, 9, 0x334155, 190), '綠燈': R.ball(600, 199, 9, 0x334155, 166) };
+    R.cyl(660, 200, 3, 120, 0x475569); R.box(648, 192, 26, 16, 16, 0x334155, 120);
+    R.siren = R.ball(660, 200, 8, 0x7f1d1d, 142);
+    [[90, 470], [280, 480], [520, 465], [720, 480], [420, 120], [760, 110]].forEach(([x, y]) => R.tree(x, y));
+  },
+  update3D(S, R) {
+    const on = { '紅燈': 0xef4444, '黃燈': 0xfacc15, '綠燈': 0x22c55e };
+    for (const k in R.lamps) { const m = R.lamps[k].material, lit = S.vars['交通燈'] === k; m.color.setHex(lit ? on[k] : 0x334155); m.emissive.setHex(lit ? on[k] : 0); }
+    const blink = S.sirenT > 0 && Math.floor(S.clock * 6) % 2;
+    R.siren.material.color.setHex(blink ? 0xef4444 : 0x7f1d1d); R.siren.material.emissive.setHex(blink ? 0xef4444 : 0);
+  },
+  canTest(S) {
+    const L = S.lines[0]; if (!L) return null;
+    const mx = (L.a.x + L.b.x) / 2, y0 = Math.min(L.a.y, L.b.y), y1 = Math.max(L.a.y, L.b.y);
+    if (mx < 420 || mx > 560 || y0 > 250 || y1 < 370) return '請沿住馬路上嘅「停車白線」由上至下劃 線 1，要橫跨晒兩條行車線（由路邊拉到路邊）！';
+    return null;
+  },
+  checkWin(S) {
+    const ev = S.events.filter(x => x.L === S.lines[0] && x.dx > 0);
+    const tc = ev.filter(x => x.e.cls === '私家車').length, tb = ev.filter(x => x.e.cls === '巴士').length, tr = ev.filter(x => x.vars['交通燈'] === '紅燈').length;
+    const c = S.counters;
+    if (c['私家車總數'] === tc && c['巴士總數'] === tb && c['違規衝燈次數'] === tr && tr > 0) return { ok: true };
+    if (tr === 0) return { msg: '今次測試啱啱好冇車衝紅燈，再撳一次「開始測試」啦！' };
+    if (c['私家車總數'] + c['巴士總數'] === 0 && tc + tb > 0) return { msg: '計數器一直係 0！檢查方向：線 1 嘅箭嘴係咪跟住車行嘅方向（向右）？方向設定有冇揀啱？' };
+    if (c['私家車總數'] !== tc) return { msg: `私家車：實際有 ${tc} 架過線，但「私家車總數」顯示 ${c['私家車總數']}。檢查任務 1A ① 嘅類別同計數器。` };
+    if (c['巴士總數'] !== tb) return { msg: `巴士：實際有 ${tb} 架過線，但「巴士總數」顯示 ${c['巴士總數']}。檢查任務 1A ② 嘅類別同計數器。` };
+    return { msg: `衝紅燈：實際有 ${tr} 架車喺紅燈時過線，但「違規衝燈次數」顯示 ${c['違規衝燈次數']}。任務 1B 要用「任何車輛」，並加「系統狀態 [交通燈] == [紅燈]」條件！` };
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#86efac'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fde68a'; rr(c, 40, 40, 300, 150, 12); c.fill(); c.fillStyle = '#b45309'; c.fillRect(40, 40, 300, 30);
+    txt(c, '🏫 VisionLogic 小學', 190, 55, { color: '#fff', size: 16 });
+    for (let i = 0; i < 5; i++) { c.fillStyle = '#93c5fd'; c.fillRect(60 + i * 55, 90, 36, 30); c.fillRect(60 + i * 55, 135, 36, 30); }
+    c.fillStyle = '#94a3b8'; c.fillRect(0, 222, W, 8); c.fillRect(0, 390, W, 8);
+    c.fillStyle = '#475569'; c.fillRect(0, 230, W, 160);
+    c.strokeStyle = '#facc15'; c.lineWidth = 3; c.setLineDash([24, 18]); c.beginPath(); c.moveTo(0, 310); c.lineTo(W, 310); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#fff'; for (let y = 238; y < 386; y += 22) c.fillRect(500, y, 60, 12);
+    c.fillStyle = '#f8fafc'; c.fillRect(STOPX - 4, 232, 8, 156);
+    txt(c, '停車白線', STOPX, 408, { size: 12, color: '#1e293b' });
+    txt(c, '車行方向 ➔', 90, 300, { size: 13, color: '#cbd5e1' });
+    const L = S.vars['交通燈'];
+    const cy = S.lightT % 14, rem = cy < 6 ? 6 - cy : cy < 8 ? 8 - cy : 14 - cy;
+    if (S.is3D) { txt(c, `${L} ${rem.toFixed(0)}s`, 600, 215, { size: 13, color: '#fff', stroke: '#1e293b' }); return; }
+    c.fillStyle = '#334155'; c.fillRect(596, 120, 8, 104);
+    c.fillStyle = '#1e293b'; rr(c, 580, 30, 40, 100, 10); c.fill();
+    [['紅燈', '#ef4444', 50], ['黃燈', '#facc15', 80], ['綠燈', '#22c55e', 110]].forEach(([n, col, y]) => { c.fillStyle = L === n ? col : '#334155'; if (L === n) { c.shadowColor = col; c.shadowBlur = 20; } c.beginPath(); c.arc(600, y, 11, 0, 7); c.fill(); c.shadowBlur = 0; });
+    txt(c, `${L} ${rem.toFixed(0)}s`, 600, 145, { size: 12, color: '#fff', stroke: '#1e293b' });
+    emoji(c, '📹', 650, 200, 34);
+    if (S.sirenT > 0 && Math.floor(S.clock * 6) % 2) emoji(c, '🚨', 700, 200, 34);
+  },
+  outHTML: () => `<div class="device"><div class="tl"><i id="tlR"></i><i id="tlY"></i><i id="tlG"></i></div><div><div class="dv-name">交通燈狀態（綠 6 秒 ➔ 黃 2 秒 ➔ 紅 6 秒）</div><b id="tlTxt"></b></div></div>
+    <div class="device"><div class="lamp" id="siren"></div><div><div class="dv-name">虛擬裝置：紅色警號燈</div><b id="sirenTxt">待命</b></div></div>
+    <div class="device col"><div class="dv-name">📸 衝燈捉拍紀錄（車輛 ID）</div><div id="snaps" class="snaps"></div></div>`,
+  outUpdate(S) {
+    const L = S.vars['交通燈'];
+    $('#tlR').className = L === '紅燈' ? 'r' : ''; $('#tlY').className = L === '黃燈' ? 'y' : ''; $('#tlG').className = L === '綠燈' ? 'g' : '';
+    $('#tlTxt').textContent = L;
+    $('#siren').className = 'lamp' + (S.sirenT > 0 ? ' blinkr' : ''); $('#sirenTxt').textContent = S.sirenT > 0 ? '🚨 警號燈亮起！' : '待命';
+    $('#snaps').innerHTML = S.snaps.map(s => `<div>${s}</div>`).join('') || '（暫時未有）';
+  },
+  monitor: S => { const cy = S.lightT % 14; return [['交通燈', S.vars['交通燈']], ['燈號剩餘', (cy < 6 ? 6 - cy : cy < 8 ? 8 - cy : 14 - cy).toFixed(1) + ' 秒'], ['測試狀態', S.running ? `運行中 ${S.t.toFixed(1)} 秒` : S.won ? '已過關 ✅' : '預覽中（未計數）'], ['畫面車輛', String(S.entities.length)]]; },
+  win: { icon: '🚦', title: '智能交通鏡頭上線！', text: '你嘅分流統計員準確數到私家車同巴士，衝紅燈執法相機亦成功捉拍違規車輛！呢個就係「複合條件 AND」：空間過線 + 系統狀態，兩樣同時成立先執行。<br><br>📌 課堂實體延伸玩法：用真實鏡頭對住一張畫咗斑馬線嘅大畫紙，一人負責撳掣轉紅綠燈，另一人推玩具車過線，即時測試自己寫嘅衝燈捉拍系統準唔準！' },
+});
+
+/* =========================================================
+   場景二：智能小賣部與自助收銀機
+   ========================================================= */
+const PRICES = { '蘋果': 5, '盒裝牛奶': 8, '三文治': 12 };
+defLevel({
+  id: 's2', group: 'scene', num: '場景二', icon: '🛒', title: '智能小賣部與自助收銀機', sub: '多類別區域識別 + 數值運算與防盜', mins: 35,
+  concept: '不同權重數值加減運算、狀態標記（已付/未付）。',
+  tools: ['zone', 'line', 'flip', 'clear', 'grab', 'center', 'id'], grabAny: true, maxLines: 1, maxZones: 1, needLines: 1, needZones: 1,
+  testLabel: '▶ 開始收銀測試', counterPrefix: { '應付總額': '$' },
+  classes: ['蘋果', '盒裝牛奶', '三文治'], groups: { '任何商品': ['蘋果', '盒裝牛奶', '三文治'] }, colors: { '蘋果': '#ef4444', '盒裝牛奶': '#3b82f6', '三文治': '#f59e0b' },
+  states: { '付款狀態': ['未付款', '已付款'] }, counters: ['應付總額'], deltas: ['1', '5', '8', '12'],
+  sounds: ['警鐘長鳴', '叮咚聲'], texts: ['請先付款！', '多謝惠顧！'], lineLabels: ['出口防盜線'], zoneLabels: ['結帳區'],
+  palette: [{ type: 'counter', p: { name: '應付總額', delta: '' } }, { type: 'state', p: { var: '付款狀態', val: '' } }, { type: 'sound', p: { name: '警鐘長鳴' } }, { type: 'text', p: { msg: '請先付款！' } }],
+  rules: [
+    { label: '規則一 ① 蘋果自動計價', autoRevert: true, blocks: [{ type: 'enterZone', p: { cls: '', zone: '' } }] },
+    { label: '規則一 ② 盒裝牛奶自動計價', autoRevert: true, blocks: [{ type: 'enterZone', p: { cls: '', zone: '' } }] },
+    { label: '規則一 ③ 三文治自動計價', autoRevert: true, blocks: [{ type: 'enterZone', p: { cls: '', zone: '' } }] },
+    { label: '規則二 出口防盜警報', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: 'any' } }] },
+  ],
+  dialog: [
+    { who: 'lens', text: '學校小賣部小息時排長龍！校長想整一部「無條碼 AI 自助收銀機」。' },
+    { who: 'lens', text: '同學只要將食物擺入托盤框，鏡頭一認就自動計總數；如果未俾錢就拎出門口，仲會響防盜鐘！價錢：蘋果 $5、盒裝牛奶 $8、三文治 $12。' },
+    { who: 'lens', text: '多得第二關學過嘅 ID 身份證！當 牛奶 #1 擺入結帳區，系統只會加一次 $8；就算佢繼續留喺框入面，都唔會每秒不斷加錢；如果客人反悔拎走 牛奶 #1，仲可以自動減返 $8！' },
+    { who: 'blocky', text: '喺托盤畫 區域 A（結帳區），喺最右邊出口劃 線 1（出口防盜線），再砌好計價同防盜積木！' },
+  ],
+  steps: [
+    { t: '喺畫面中央托盤位置畫出 區域 A（結帳掃描區）', done: S => S.zones.length > 0 },
+    { t: '喺畫面最右邊出口位置劃出 線 1（出口防盜線）', done: S => S.lines.length > 0 },
+    { t: '規則一：三種商品進入結帳區，應付總額分別 +5 / +8 / +12', done: S => S.rules.slice(0, 3).every(r => r.blocks.some(b => b.type === 'counter' && b.p.delta)) },
+    { t: '規則二：[任何商品] 穿過 [線 1] 並且 [付款狀態] == [未付款] ➔ 警鐘長鳴 + 彈出「請先付款！」', done: S => S.rules[3].blocks.some(b => b.type === 'state' && b.p.val === '未付款') },
+    { t: '按【▶ 開始收銀測試】，用滑鼠拖商品，完成右邊三項測試清單', done: S => S.won },
+  ],
+  init(S) {
+    S.vars['付款狀態'] = '未付款';
+    const items = [['蘋果', '🍎', 80, 150], ['蘋果', '🍎', 160, 150], ['盒裝牛奶', '🥛', 80, 280], ['盒裝牛奶', '🥛', 160, 280], ['三文治', '🥪', 120, 410]];
+    items.forEach(([c, em, x, y]) => spawn(S, c, { x, y, w: 62, h: 62, emoji: em, size: 54, draggable: true }));
+    S.ck = [false, false, false]; S.mm = 0; S.alarmT = 0;
+  },
+  testHint: '測試開始！用滑鼠將商品拖入托盤（結帳區），睇下應付總額啱唔啱；再試下未付款拎商品出門口！',
+  update(S, dt) { if (S.alarmT > 0) S.alarmT -= dt; },
+  scene3D(R) {
+    R.rim(290, 160, 250, 260, 12, 0x94a3b8);
+    R.rim(30, 90, 190, 380, 10, 0x713f12);
+    R.rim(340, 30, 150, 90, 26, 0x334155);
+    R.cyl(690, 150, 7, 140, 0x15803d); R.cyl(690, 430, 7, 140, 0x15803d);
+    R.box(684, 144, 12, 292, 16, 0x16a34a, 140);
+    R.exitLight = R.ball(690, 290, 10, 0x16a34a, 166);
+  },
+  update3D(S, R) { const a = S.alarmT > 0 && Math.floor(S.clock * 6) % 2; R.exitLight.material.color.setHex(a ? 0xef4444 : 0x22c55e); R.exitLight.material.emissive.setHex(a ? 0xef4444 : 0x14532d); },
+  onSound(S, n) {
+    if (n !== '警鐘長鳴') return;
+    S.alarmT = 2.5;
+    if (!S.running) return;
+    if (S.vars['付款狀態'] === '未付款') { if (!S.ck[2]) { S.ck[2] = true; hint('防盜警報成功響起！✅', 'happy'); } }
+    else hint('已經付咗款都響警鐘？規則二要加「系統狀態 [付款狀態] == [未付款]」條件喔！', 'sad');
+  },
+  tick(S, dt) {
+    const Z = S.zones[0]; if (!Z) return null;
+    const inZ = S.entities.filter(e => inRect(e, Z));
+    const truth = inZ.reduce((s, e) => s + PRICES[e.cls], 0), total = S.counters['應付總額'] || 0;
+    const types = new Set(inZ.map(e => e.cls));
+    const held = S.entities.some(e => e.held);
+    if (!S.ck[0] && inZ.length === 3 && types.size === 3 && total === truth && !held) { S.ck[0] = true; playSound('叮咚聲', true); hint(`總額 $${total}，完全正確！✅ 而家試下將盒裝牛奶拎返出結帳區。`, 'happy'); }
+    if (S.ck[0] && !S.ck[1] && inZ.length === 2 && !types.has('盒裝牛奶') && types.has('蘋果') && types.has('三文治') && total === truth && !held) { S.ck[1] = true; playSound('叮咚聲', true); hint(`拎走牛奶後自動減返 $8，而家係 $${total}！✅ 最後試下未付款拎商品穿過出口。`, 'happy'); }
+    if (total !== truth && !held) { S.mm += dt; if (S.mm > 1.2 && !S.mmHint) { S.mmHint = true; hint(`🔧 托盤入面嘅商品應該係 $${truth}，但係「應付總額」顯示 $${total}。檢查下每條規則嘅類別同價錢積木！`, 'sad'); } }
+    else { S.mm = 0; S.mmHint = false; }
+    return S.ck.every(Boolean) ? { ok: true } : null;
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#fef9c3'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#a16207'; rr(c, 30, 90, 190, 380, 14); c.fill(); c.fillStyle = '#ca8a04'; [200, 330, 455].forEach(y => c.fillRect(30, y, 190, 10));
+    txt(c, '🧺 貨架', 125, 70, { size: 16, color: '#713f12' });
+    txt(c, '蘋果 $5', 125, 106, { size: 12, color: '#fff' }); txt(c, '盒裝牛奶 $8', 125, 236, { size: 12, color: '#fff' }); txt(c, '三文治 $12', 125, 366, { size: 12, color: '#fff' });
+    c.fillStyle = '#e2e8f0'; rr(c, 290, 160, 250, 260, 22); c.fill(); c.strokeStyle = '#94a3b8'; c.lineWidth = 4; rr(c, 290, 160, 250, 260, 22); c.stroke();
+    txt(c, '🍽 托盤（結帳掃描區）', 415, 440, { size: 14, color: '#475569' });
+    c.fillStyle = '#334155'; rr(c, 340, 30, 150, 90, 10); c.fill(); c.fillStyle = '#0f172a'; c.fillRect(352, 42, 126, 44);
+    txt(c, `$${S.counters['應付總額'] || 0}`, 415, 64, { size: 24, color: '#4ade80', weight: 900 });
+    txt(c, 'AI 自助收銀機 📹', 415, 104, { size: 12, color: '#fff' });
+    c.fillStyle = S.alarmT > 0 && Math.floor(S.clock * 6) % 2 ? '#ef4444' : '#16a34a'; c.fillRect(690, 150, 110, 280);
+    txt(c, '🚪 出口', 745, 270, { size: 18, color: '#fff' }); txt(c, 'EXIT', 745, 298, { size: 16, color: '#fff' });
+  },
+  outHTML: () => `<div class="device col"><div class="dv-name">🖥 收銀機螢幕</div><div class="screen" id="regScreen"></div>
+      <div style="margin-top:6px"><button class="paybtn" id="payBtn">💳 付款</button><button class="paybtn alt" id="nextBtn">🙋 下一位客人（未付款）</button></div></div>
+    <div class="device"><div class="lamp" id="alarmLamp"></div><div><div class="dv-name">出口防盜警鐘</div><b id="alarmTxt">待命</b></div></div>
+    <div class="device col"><div class="dv-name">🧪 收銀測試清單（按「開始收銀測試」後計）</div><ul class="check" id="ckList">
+      <li>將 蘋果、盒裝牛奶、三文治 各一件放入結帳區，應付總額要啱（$25）</li>
+      <li>將盒裝牛奶拎走，總額自動減返（$17）</li>
+      <li>未付款拎任何商品穿過出口防盜線，要響警鐘</li></ul></div>`,
+  outBind(S) {
+    $('#payBtn').onclick = () => { S.vars['付款狀態'] = '已付款'; playSound('叮咚聲', true); };
+    $('#nextBtn').onclick = () => { S.vars['付款狀態'] = '未付款'; };
+  },
+  outUpdate(S) {
+    const sc = $('#regScreen'), alarm = S.alarmT > 0;
+    sc.className = 'screen' + (alarm ? ' alert' : '');
+    sc.innerHTML = alarm ? '⚠️ 請先付款！' : `應付總額：$${S.counters['應付總額'] || 0}<br>付款狀態：${S.vars['付款狀態']}`;
+    $('#alarmLamp').className = 'lamp' + (alarm ? ' blinkr' : ''); $('#alarmTxt').textContent = alarm ? '🔔 警鐘長鳴！' : '待命';
+    [...$('#ckList').children].forEach((li, i) => li.classList.toggle('ok', S.ck[i]));
+  },
+  monitor: S => { const Z = S.zones[0]; const inZ = Z ? S.entities.filter(e => inRect(e, Z)) : []; return [['付款狀態', S.vars['付款狀態']], ['應付總額', '$' + (S.counters['應付總額'] || 0)], ['結帳區商品', inZ.map(e => `${e.cls}#${e.idn}`).join('、') || '—'], ['測試狀態', S.running ? '收銀測試中' : S.won ? '已過關 ✅' : '未開始（唔計錢）']]; },
+  win: { icon: '🛒', title: 'AI 自助收銀機開張大吉！', text: '多得 ID 身份證，每件商品入結帳區只會加一次錢，拎走就自動扣返；未付款拎出門口，防盜鐘即刻長鳴！你學識咗「不同權重數值加減」同「狀態標記（已付/未付）」。' },
+});
+
+/* =========================================================
+   場景三：STEM 實驗室與工地安全守衛
+   ========================================================= */
+function drawHelmet(c, e) {
+  c.save(); c.translate(e.x, e.y + 6);
+  c.fillStyle = '#facc15'; c.beginPath(); c.arc(0, 0, 19, Math.PI, 0); c.fill();
+  c.fillStyle = '#eab308'; c.fillRect(-25, -1, 50, 7); c.fillRect(-3, -19, 6, 18);
+  c.restore();
+}
+defLevel({
+  id: 's3', group: 'scene', num: '場景三', icon: '⛑️', title: 'STEM 實驗室與工地安全守衛', sub: '雙物件框重疊 + NOT 反向異常偵測', mins: 40,
+  concept: '由單一物件判斷，升級到「兩個物件框有冇重疊（Overlap）」以及「反向邏輯（NOT / 缺少某物件）」。',
+  tools: ['zone', 'clear', 'center', 'id'], maxZones: 1, needZones: 1,
+  classes: ['人員', '安全帽'], colors: { '人員': '#3b82f6', '安全帽': '#eab308' }, zoneLabels: ['危險工作區'],
+  devices: ['亮綠燈並開閘', '亮紅燈並鎖閘'], sounds: ['語音廣播「警告！請戴上安全帽！」', '叮咚聲'], texts: ['安全合格，准許進入', '警告！請戴上安全帽！'],
+  palette: [{ type: 'overlap', p: { ocls: '安全帽', mode: '' } }, { type: 'device', p: { name: '亮綠燈並開閘' } }, { type: 'device', p: { name: '亮紅燈並鎖閘' } }, { type: 'text', p: { msg: '安全合格，准許進入' } }, { type: 'sound', p: { name: '語音廣播「警告！請戴上安全帽！」' } }],
+  rules: [
+    { label: '├─ 如果（與安全帽重疊）', blocks: [{ type: 'inZone', p: { cls: '', zone: '' } }] },
+    { label: '└─ 否則（沒有與安全帽重疊）', blocks: [{ type: 'inZone', p: { cls: '', zone: '' } }] },
+  ],
+  dialog: [
+    { who: 'lens', text: '進入化學實驗室或者建築工地危險區，必須戴好安全裝備！' },
+    { who: 'lens', text: '點樣教 AI 發現「有人入咗去，但係無戴安全帽」？' },
+    { who: 'blocky', text: '如果安全帽就咁擺喺地下，算唔算戴咗呀？梗係唔算啦！所以唔止要畫面有安全帽，仲要『安全帽個框』同『人個框』重疊喺一齊先算合格！' },
+  ],
+  steps: [
+    { t: '喺閘口前面（黃色虛線位置）畫出 區域 A（危險工作區）', done: S => S.zones.length > 0 },
+    { t: '如果：當 [人員] 位於 [區域 A] 內 並且 與 [安全帽] 的框「發生重疊」➔ 亮綠燈並開閘 + 顯示「安全合格，准許進入」', done: S => S.rules[0].blocks.some(b => b.type === 'overlap' && b.p.mode === 'yes') },
+    { t: '否則：當 [人員] 位於 [區域 A] 內 並且 與 [安全帽] 的框「沒有重疊」➔ 亮紅燈並鎖閘 + 語音廣播警告', done: S => S.rules[1].blocks.some(b => b.type === 'overlap' && b.p.mode === 'no') },
+    { t: '按【▶ 開始測試】：戴帽嘅放行，冇戴帽嘅（就算地下有頂帽）要鎖閘', done: S => S.won },
+  ],
+  schedule: [0, 5.5, 11].map((t, i) => ({ t, fn: S => {
+    const w = spawn(S, '人員', { x: -50, y: 330, w: 58, h: 104, emoji: '🧍', size: 96, state: 'walk', hasHelmet: i !== 1, results: [], waitT: 0 });
+    S.workerLog.push(w);
+    if (w.hasHelmet) w.helmet = spawn(S, '安全帽', { x: -50, y: 286, w: 48, h: 28, draw: drawHelmet, z: 2, model: 'helmet', anchor: w, anchorAlt: 88 });
+  } })),
+  init(S) { S.gate = 'closed'; S.gateT = 0; S.workersDone = 0; spawn(S, '安全帽', { x: 230, y: 478, w: 48, h: 28, draw: drawHelmet, ground: true, model: 'helmet' }); },
+  scene3D(R, T) {
+    R.box(570, 0, 12, 280, 16, 0xfacc15); R.box(570, 380, 12, 180, 16, 0xfacc15);
+    R.cyl(567, 252, 7, 64, 0x334155);
+    R.gateLight = R.ball(567, 252, 10, 0x94a3b8, 72);
+    R.pivot = new T.Group(); R.pivot.position.copy(R.P(567, 262, 46)); R.props.add(R.pivot);
+    for (let i = 0; i < 6; i++) { const s = new T.Mesh(new T.BoxGeometry(8, 8, 22), R.mat(i % 2 ? 0xffffff : 0xef4444)); s.position.z = 11 + i * 22; R.pivot.add(s); }
+    [[620, 470], [660, 500], [610, 120], [760, 300]].forEach(([x, y]) => R.trafficCone(x, y));
+    R.box(640, 110, 90, 70, 60, 0x9ca3af); R.box(650, 60, 20, 20, 150, 0xf59e0b); R.box(650, 60, 120, 14, 10, 0xf59e0b, 150);
+  },
+  update3D(S, R) {
+    const tgt = S.gate === 'open' ? -Math.PI / 2.1 : 0;
+    R.pivot.rotation.x += (tgt - R.pivot.rotation.x) * .15;
+    const col = S.gate === 'open' ? 0x22c55e : S.gate === 'locked' ? 0xef4444 : 0x94a3b8;
+    R.gateLight.material.color.setHex(col); R.gateLight.material.emissive.setHex(S.gate === 'closed' ? 0 : col);
+  },
+  update(S, dt) {
+    if (S.gateT > 0) { S.gateT -= dt; if (S.gateT <= 0) S.gate = 'closed'; }
+    for (const w of S.entities) {
+      if (w.cls !== '人員') continue;
+      if (w.state === 'walk') { w.x += 110 * dt; if (w.x >= 520 && w.decision !== 'green') { w.x = 520; w.state = 'wait'; w.waitT = 0; } }
+      else if (w.state === 'wait') { w.waitT += dt; if (w.decision === 'green') w.state = 'walk'; else if (w.decision === 'red' ? w.waitT > 1.3 : w.waitT > 3) { if (!w.decision) w.results.push('none'); w.state = 'back'; w.flip = true; } }
+      else if (w.state === 'back') { w.x -= 140 * dt; }
+      if (w.decision === 'green' && w.state === 'walk' && w.x > 540) S.gate = 'open', S.gateT = .8;
+      if (w.x > 860 || w.x < -70) { if (!w.counted) { w.counted = true; S.workersDone++; } w.alive = false; if (w.helmet) w.helmet.alive = false; }
+      if (w.helmet) { w.helmet.x = w.x; w.helmet.y = w.y - 44; }
+    }
+  },
+  onDevice(S, n, e) {
+    if (e.cls !== '人員') return;
+    if (n === '亮綠燈並開閘') { e.results.push('green'); if (!e.decision) e.decision = 'green'; S.gate = 'open'; S.gateT = 2; S.lastMsg = { ok: true, t: 2 }; }
+    if (n === '亮紅燈並鎖閘') { e.results.push('red'); if (!e.decision) e.decision = 'red'; S.gate = 'locked'; S.gateT = 2; S.lastMsg = { ok: false, t: 2 }; }
+  },
+  tick(S) { return S.workersDone >= 3 ? this.checkWin(S) : null; },
+  checkWin(S) {
+    const ws = S.workerLog || [];
+    for (const w of ws) {
+      const r = w.results;
+      if (w.hasHelmet && r.includes('red')) return { msg: `人員 #${w.idn} 明明戴咗安全帽都被鎖閘！「否則」規則要用「沒有重疊」條件。` };
+      if (!w.hasHelmet && r.includes('green')) return { msg: `人員 #${w.idn} 冇戴安全帽都開閘！「如果」規則要加「與 [安全帽] 的框 發生重疊」條件。（地下嗰頂帽同人個框冇重疊，唔算戴咗！）` };
+      if (r.includes('none') || r.length === 0) return { msg: `人員 #${w.idn} 去到閘口冇反應！檢查感應框有冇包住閘口前面嘅位置（黃色虛線），同埋類別揀咗「人員」未。` };
+      if (r.length > 1) return { msg: `人員 #${w.idn} 同時觸發咗兩條規則！「如果」同「否則」嘅重疊條件要相反。` };
+    }
+    return { ok: true };
+  },
+  onTestStart(S) { S.workerLog = []; },
+  drawBg(c, S) {
+    c.fillStyle = '#fde68a'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fcd34d'; for (let i = 0; i < 30; i++) c.fillRect((i * 131) % W, (i * 71) % H, 6, 3);
+    c.fillStyle = '#d6d3d1'; c.fillRect(570, 0, 230, H);
+    for (let y = 0; y < H; y += 30) { c.fillStyle = (y / 30) % 2 ? '#111' : '#facc15'; c.fillRect(570, y, 12, 30); }
+    txt(c, '⚠️ 危險工作區', 690, 40, { size: 18, color: '#b91c1c', weight: 900 });
+    txt(c, '必須佩戴安全帽', 690, 66, { size: 13, color: '#7f1d1d' });
+    emoji(c, '🏗️', 700, 150, 70); emoji(c, '🚧', 640, 480, 40); emoji(c, '🧪', 750, 480, 40);
+    c.setLineDash([8, 6]); c.strokeStyle = '#a16207'; c.lineWidth = 2; c.strokeRect(430, 250, 135, 170); c.setLineDash([]);
+    txt(c, '閘口檢查位', 497, 238, { size: 12, color: '#a16207' });
+    c.fillStyle = '#94a3b8'; c.fillRect(0, 280, 570, 100);
+    txt(c, '員工通道 ➔', 90, 395, { size: 12, color: '#475569' });
+    txt(c, '（地下有頂安全帽）', 230, 510, { size: 12, color: '#92400e' });
+  },
+  drawMid(c, S) {
+    if (S.is3D) return;
+    c.fillStyle = '#334155'; c.fillRect(560, 240, 14, 30);
+    const col = S.gate === 'open' ? '#22c55e' : S.gate === 'locked' ? '#ef4444' : '#94a3b8';
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = S.gate === 'closed' ? 0 : 20; c.beginPath(); c.arc(567, 232, 10, 0, 7); c.fill(); c.shadowBlur = 0;
+    c.save(); c.translate(567, 270); c.rotate(S.gate === 'open' ? -Math.PI / 2.2 : 0);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#ef4444'; c.fillRect(-4, i * 22, 8, 22); }
+    c.restore();
+    for (const w of S.entities) if (w.cls === '人員' && w.helmet && S.show.box) {
+      const a = bbox(w), b = bbox(w.helmet);
+      const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+      if (x2 > x1 && y2 > y1) { c.fillStyle = 'rgba(168,85,247,.45)'; c.fillRect(x1, y1, x2 - x1, y2 - y1); }
+    }
+  },
+  drawFg(c, S) {
+    if (S.lastMsg && S.lastMsg.t > 0) { S.lastMsg.t -= 1 / 60; txt(c, S.lastMsg.ok ? '✅ 安全合格，准許進入' : '⛔ 警告！請戴上安全帽！', 300, 200, { size: 20, color: '#fff', stroke: S.lastMsg.ok ? '#16a34a' : '#dc2626', lw: 6, weight: 900 }); }
+  },
+  outHTML: () => `<div class="device"><div class="lamp" id="gateLamp"></div><div><div class="dv-name">虛擬閘門</div><b id="gateTxt">關閉</b></div></div>
+    <div class="device col"><div class="dv-name">📋 閘口檢查紀錄</div><div id="gateLog" class="snaps">（暫時未有）</div></div>`,
+  outUpdate(S) {
+    $('#gateLamp').className = 'lamp' + (S.gate === 'open' ? ' g' : S.gate === 'locked' ? ' blinkr' : '');
+    $('#gateTxt').textContent = S.gate === 'open' ? '綠燈 · 已開閘' : S.gate === 'locked' ? '紅燈 · 已鎖閘' : '關閉（等待檢查）';
+    $('#gateLog').innerHTML = (S.workerLog || []).map(w => `<div>人員 #${w.idn}（${w.hasHelmet ? '有戴帽' : '冇戴帽'}）➔ ${w.results.map(r => r === 'green' ? '🟢 放行' : r === 'red' ? '🔴 鎖閘' : '⚪ 冇反應').join('、') || '檢查中…'}</div>`).join('') || '（暫時未有）';
+  },
+  monitor: S => [['閘門', S.gate], ['測試狀態', S.running ? `運行中 ${S.t.toFixed(1)} 秒` : S.won ? '已過關 ✅' : '待命'], ...S.entities.filter(e => e.cls === '人員').map(w => [`人員 #${w.idn}`, `${w.hasHelmet ? '有' : '冇'}安全帽框重疊`])],
+  win: { icon: '⛑️', title: '工地安全守衛上崗！', text: '你嘅 AI 識得檢查「人個框」同「安全帽個框」有冇重疊（Overlap），仲識用「否則／NOT」去發現缺少安全裝備嘅異常狀態！就算安全帽擺喺地下，都騙唔到你嘅系統。' },
+});
+
+/* =========================================================
+   場景四：米埔生態保育員
+   ========================================================= */
+function drawSpoonbill(c, e, S) {
+  c.save(); c.translate(e.x, e.y); if (e.faceRight) c.scale(-1, 1);
+  if (!e.flying) { c.strokeStyle = '#111'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(4, 12); c.lineTo(2, 32); c.moveTo(12, 12); c.lineTo(14, 32); c.stroke(); }
+  c.fillStyle = '#fff'; c.strokeStyle = '#cbd5e1'; c.lineWidth = 2; c.beginPath(); c.ellipse(10, 2, 24, 13, 0, 0, 7); c.fill(); c.stroke();
+  if (e.flying) { const f = Math.sin(S.clock * 14) * 18; c.fillStyle = '#f1f5f9'; c.beginPath(); c.moveTo(0, 0); c.lineTo(14, -20 - f); c.lineTo(28, 0); c.fill(); c.stroke(); }
+  c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8, -2); c.quadraticCurveTo(-18, -14, -14, -22); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(-14, -24, 8, 0, 7); c.fill();
+  c.fillStyle = '#111'; c.beginPath(); c.arc(-19, -24, 5.5, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(-21, -27); c.lineTo(-40, -22); c.lineTo(-21, -21); c.fill(); c.beginPath(); c.ellipse(-42, -22, 5, 4, 0, 0, 7); c.fill();
+  c.restore();
+}
+function moveAlong(e, dt) {
+  if (e.waitT > 0) { e.waitT -= dt; e.flying = false; return; }
+  const tg = e.path[e.pi]; if (!tg) { e.alive = false; return; }
+  const dx = tg.x - e.x, dy = tg.y - e.y, d = Math.hypot(dx, dy), st = e.speed * dt;
+  if (d <= st) { e.x = tg.x; e.y = tg.y; e.pi++; if (tg.wait) e.waitT = tg.wait; }
+  else { e.x += dx / d * st; e.y += dy / d * st; e.faceRight = dx > 0; e.flip = dx > 0; e.flying = true; }
+}
+function mover(S, cls, o, path, speed) { return spawn(S, cls, Object.assign({ path, pi: 0, speed, waitT: 0 }, o)); }
+const BIRD = { w: 84, h: 66, draw: drawSpoonbill, z: 2, canFly: true };
+defLevel({
+  id: 's4', group: 'scene', num: '場景四', icon: '🦢', title: '米埔生態保育員 —— 候鳥觀察站', sub: '終極綜合挑戰關', mins: 45,
+  concept: '環境雜訊過濾與多區域協同監測：多規則並行處理（核心區計時紀錄 + 外圍線即時警報）。',
+  tools: ['zone', 'line', 'flip', 'clear', 'center', 'id', 'trail'], maxZones: 1, maxLines: 1, needZones: 1, needLines: 1, duration: 30, fireworks: true,
+  classes: ['黑臉琵鷺', '普通麻雀', '飄落樹葉', '野貓'], colors: { '黑臉琵鷺': '#0ea5e9', '普通麻雀': '#a16207', '飄落樹葉': '#65a30d', '野貓': '#dc2626' },
+  zoneLabels: ['覓食觀察區'], lineLabels: ['外圍警戒線'], dirLabels: [['AB', '順箭嘴 A ➔ B'], ['BA', '逆箭嘴 B ➔ A'], ['any', '任何方向']],
+  counters: ['覓食紀錄', '野貓入侵警報'], sounds: ['超聲波驅趕音效', '咔嚓聲'], texts: ['通知保育員：野貓入侵！'],
+  palette: [{ type: 'dwell', p: { sec: '' } }, { type: 'snapshot', p: {} }, { type: 'counter', p: { name: '覓食紀錄', delta: '1' } }, { type: 'counter', p: { name: '野貓入侵警報', delta: '1' } }, { type: 'sound', p: { name: '超聲波驅趕音效' } }, { type: 'text', p: { msg: '通知保育員：野貓入侵！' } }],
+  rules: [
+    { label: '第一重：覓食觀察（畫框 + 類別過濾 + 停留計時）', blocks: [{ type: 'inZone', p: { cls: '', zone: '' } }] },
+    { label: '第二重：外圍劃線警戒', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] },
+  ],
+  dialog: [
+    { who: 'lens', text: '香港米埔自然保護區飛嚟咗珍貴嘅瀕危候鳥「黑臉琵鷺」！' },
+    { who: 'lens', text: '保育員想擺設一部野外自動相機，自動影低黑臉琵鷺覓食嘅相片，同時防止外來野貓闖入驚嚇雀鳥。' },
+    { who: 'blocky', text: '小心！畫面有普通麻雀、飄落樹葉做干擾，仲有黑臉琵鷺會一飛而過。用晒你學過嘅所有工具啦！' },
+  ],
+  steps: [
+    { t: '喺淺水灘畫出 區域 A（覓食觀察區）', done: S => S.zones.length > 0 },
+    { t: '第一重：只有 [黑臉琵鷺] 進入且停留 ≥ 3 秒 ➔ 自動相機影相 + 覓食紀錄 +1', done: S => S.rules[0].blocks[0].p.cls === '黑臉琵鷺' && S.rules[0].blocks.some(b => b.type === 'dwell' && b.p.sec) },
+    { t: '喺保護區邊界（左邊籬笆）劃出 線 1（外圍警戒線），箭嘴指向保護區入面', done: S => S.lines[0] && lineNormal(S.lines[0]).x > .5 },
+    { t: '第二重：[野貓] 由外向內穿過警戒線 ➔ 超聲波驅趕音效 + 通知保育員', done: S => S.rules[1].blocks[0].p.cls === '野貓' && S.rules[1].blocks[0].p.dir && S.rules[1].blocks[0].p.dir !== 'any' },
+    { t: '按【▶ 開始測試】：拍低 3 張黑臉琵鷺覓食相 + 成功攔截 1 次野貓入侵', done: S => S.won },
+  ],
+  schedule: [
+    { t: 0, fn: S => mover(S, '野貓', { x: 200, y: 470, w: 64, h: 54, emoji: '🐈', size: 54 }, [{ x: -80, y: 470 }], 80) },
+    { t: .5, fn: S => mover(S, '黑臉琵鷺', { x: 830, y: 110, stayer: true, ...BIRD }, [{ x: 360, y: 290, wait: 4.6 }, { x: 830, y: -50 }], 230) },
+    { t: 1.5, fn: S => mover(S, '普通麻雀', { x: 830, y: 60, w: 46, h: 42, emoji: '🐦', size: 40, canFly: true }, [{ x: 470, y: 340, wait: 6 }, { x: 900, y: 100 }], 210) },
+    { t: 3, fn: S => mover(S, '飄落樹葉', { x: 520, y: -30, w: 40, h: 40, emoji: '🍂', size: 36, leaf: true }, [{ x: 480, y: 600 }], 42) },
+    { t: 7, fn: S => mover(S, '黑臉琵鷺', { x: 830, y: 250, flyby: true, ...BIRD }, [{ x: -80, y: 330 }], 330) },
+    { t: 9, fn: S => mover(S, '黑臉琵鷺', { x: 830, y: 430, stayer: true, ...BIRD }, [{ x: 510, y: 320, wait: 4.2 }, { x: 830, y: 620 }], 230) },
+    { t: 14, fn: S => mover(S, '野貓', { x: -60, y: 500, w: 64, h: 54, emoji: '🐈', size: 54, inbound: true }, [{ x: 250, y: 480, wait: 30 }], 90) },
+    { t: 18, fn: S => mover(S, '黑臉琵鷺', { x: 830, y: 160, stayer: true, ...BIRD }, [{ x: 330, y: 350, wait: 4.2 }, { x: 830, y: -60 }], 230) },
+  ],
+  init(S) { S.alertT = 0; },
+  sky3d: 0xbae6fd,
+  scene3D(R) {
+    for (let y = 10; y < H; y += 36) R.cyl(110, y, 4, 44, 0x92400e);
+    R.box(108, 0, 4, 560, 4, 0xa16207, 18); R.box(108, 0, 4, 560, 4, 0xa16207, 36);
+    [[170, 60], [760, 80], [740, 480], [160, 330], [620, 520], [300, 40]].forEach(([x, y]) => R.tree(x, y, 1.1));
+    R.cyl(760, 520, 3, 50, 0x334155); R.box(748, 508, 24, 24, 18, 0x1f2937, 50);
+    R.alarm = R.ball(130, 30, 9, 0x7f1d1d, 50); R.cyl(130, 30, 3, 44, 0x334155);
+  },
+  update3D(S, R) { const a = S.alertT > 0 && Math.floor(S.clock * 6) % 2; R.alarm.material.color.setHex(a ? 0xef4444 : 0x7f1d1d); R.alarm.material.emissive.setHex(a ? 0xef4444 : 0); },
+  update(S, dt) {
+    if (S.alertT > 0) S.alertT -= dt;
+    for (const e of S.entities) { if (!e.path) continue; moveAlong(e, dt); if (e.leaf) e.rot = Math.sin(S.clock * 3 + e.idn) * .6; }
+  },
+  onSound(S, n) {
+    if (n !== '超聲波驅趕音效') return;
+    S.alertT = 2.5;
+    for (const e of S.entities) if (e.cls === '野貓' && e.x > 120 && !e.fleeing) { e.fleeing = true; e.path = [{ x: -90, y: e.y }]; e.pi = 0; e.waitT = 0; e.speed = 260; }
+  },
+  checkWin(S) {
+    const photo = S.log.filter(x => x.ri === 0).map(x => x.e), alerts = S.log.filter(x => x.ri === 1).map(x => x.e);
+    if (photo.some(e => e.cls !== '黑臉琵鷺')) return { msg: '相機影咗麻雀或者樹葉！第一重規則嘅類別要揀「黑臉琵鷺」，過濾環境雜訊。' };
+    if (photo.some(e => e.flyby)) return { msg: '一飛而過嘅黑臉琵鷺都影咗！加「連續停留時間 ≥ 3.0 秒」條件，確認佢真係停低食魚。' };
+    if (photo.length < 3) return { msg: `只係拍到 ${photo.length} 張黑臉琵鷺覓食相（目標 3 張）。感應框要包住淺水灘嘅覓食位置，停留秒數唔好設得太長（3.0 秒啱啱好）。` };
+    if (S.counters['覓食紀錄'] !== 3) return { msg: '相影到喇，但「覓食紀錄」唔係 3！記得喺第一重規則加「計數器 [覓食紀錄] +1」。' };
+    if (alerts.length === 0) return { msg: '野貓闖入冇警報！檢查 線 1 有冇劃喺保護區邊界（左邊籬笆），同埋方向係咪「由外向內」（睇箭嘴）。' };
+    if (alerts.some(e => e.cls !== '野貓')) return { msg: '警戒線連雀鳥飛過都響警報！第二重規則嘅類別要揀「野貓」。' };
+    if (alerts.length > 1 || !alerts[0].inbound || alerts.some(e => e.fleeing && !e.inbound)) return { msg: '野貓「行出去」都響警報！方向唔好揀「任何方向」，要揀「由外向內」嗰個方向（跟箭嘴指入保護區）。' };
+    return { ok: true };
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#a3a3a3'; c.fillRect(0, 0, 110, H);
+    c.fillStyle = '#737373'; for (let y = 0; y < H; y += 40) c.fillRect(48, y, 6, 22);
+    txt(c, '保護區外', 55, 30, { size: 12, color: '#fff' });
+    c.fillStyle = '#4d7c0f'; c.fillRect(110, 0, 690, H);
+    c.fillStyle = '#a16207'; c.beginPath(); c.ellipse(440, 310, 250, 165, 0, 0, 7); c.fill();
+    c.fillStyle = '#38bdf8'; c.beginPath(); c.ellipse(440, 310, 225, 140, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 8; i++) { c.beginPath(); c.ellipse(320 + (i * 47) % 240, 230 + (i * 37) % 160, 22, 4, 0, 0, 7); c.fill(); }
+    txt(c, '淺水灘', 440, 430, { size: 14, color: '#075985' });
+    c.strokeStyle = '#78350f'; c.lineWidth = 4; c.beginPath(); c.moveTo(110, 0); c.lineTo(110, H); c.stroke();
+    for (let y = 10; y < H; y += 36) { c.fillStyle = '#92400e'; c.fillRect(104, y, 12, 20); }
+    txt(c, '籬笆（保護區邊界）', 175, 548, { size: 11, color: '#fef3c7' });
+    for (let i = 0; i < 18; i++) { const x = 140 + (i * 113) % 640, y = (i * 89) % 540; if (Math.hypot((x - 440) / 260, (y - 310) / 175) > 1) emoji(c, '🌾', x, y, 26); }
+    txt(c, '🦢 米埔自然保護區 · 候鳥觀察站', 470, 24, { size: 16, color: '#fff', stroke: '#14532d' });
+    emoji(c, '📷', 760, 520, 30);
+  },
+  outHTML: () => `<div class="device"><div class="lamp" id="catLamp"></div><div><div class="dv-name">野貓警報 / 超聲波驅趕器</div><b id="catTxt">待命</b></div></div>
+    <div class="device col"><div class="dv-name">📷 野外自動相機相簿</div><div id="snaps" class="snaps"></div></div>`,
+  outUpdate(S) {
+    $('#catLamp').className = 'lamp' + (S.alertT > 0 ? ' blinkr' : ''); $('#catTxt').textContent = S.alertT > 0 ? '🔊 超聲波驅趕中！已通知保育員' : '待命';
+    $('#snaps').innerHTML = S.snaps.map(s => `<div>${s}</div>`).join('') || '（暫時未有）';
+  },
+  win: { icon: '🎆', title: '晉升「高級 AI 視覺設計師」！', cert: '🏅 米埔生態守護者證書', text: '你成功拍低 3 張黑臉琵鷺清晰覓食相片，並成功攔截野貓入侵！小鏡博士同積木仔一齊放煙花祝賀你！你已經識得同時運行多條規則：核心區計時紀錄 + 外圍線即時警報。' },
+});
+
+/* =========================================================
+   自由創客沙盒（真實鏡頭 + Teachable Machine + micro:bit）
+   ========================================================= */
+const CAM = { stream: null, video: null, small: null, sctx: null, prev: null, mode: 'motion', color: null, tol: 60, model: null, ent: null, lost: 0, acc: 0, clsAcc: 0, busy: false, sw: 160, sh: 120, oy: 0 };
+async function camStart() {
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    CAM.video = document.createElement('video'); CAM.video.srcObject = CAM.stream; CAM.video.muted = true; CAM.video.playsInline = true;
+    await CAM.video.play();
+    const vw = CAM.video.videoWidth || 640, vh = CAM.video.videoHeight || 480;
+    CAM.sw = 160; CAM.sh = Math.round(160 * vh / vw); CAM.oy = (H - CAM.sh * 5) / 2;
+    CAM.small = document.createElement('canvas'); CAM.small.width = CAM.sw; CAM.small.height = CAM.sh;
+    CAM.sctx = CAM.small.getContext('2d', { willReadFrequently: true });
+    $('#camBtn').textContent = '⏹ 關閉鏡頭';
+    hint(CAM.mode === 'motion' ? '鏡頭開咗！「動態移動追蹤框」會自動框住畫面中移動緊嘅物件。試下喺鏡頭前郁一郁手～' : '鏡頭開咗！揀【🎯 揀顏色】，再撳一下畫面入面你想追蹤嘅物件顏色。', 'happy');
+  } catch (err) { hint('開唔到鏡頭：' + err.message + '。請允許鏡頭權限；如果唔得，試下用 Chrome 經 http://localhost 開呢個網頁。', 'sad'); }
+}
+function camStop() { if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.video = null; CAM.ent = null; CAM.prev = null; const b = $('#camBtn'); if (b) b.textContent = '📷 開啟鏡頭'; }
+function camTrack(S, dt) {
+  const { sw, sh } = CAM;
+  CAM.sctx.save(); CAM.sctx.translate(sw, 0); CAM.sctx.scale(-1, 1); CAM.sctx.drawImage(CAM.video, 0, 0, sw, sh); CAM.sctx.restore();
+  const d = CAM.sctx.getImageData(0, 0, sw, sh).data, n = sw * sh;
+  const xs = [], ys = [];
+  if (CAM.mode === 'motion') {
+    const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10;
+    if (CAM.prev) for (let i = 0; i < n; i++) if (Math.abs(g[i] - CAM.prev[i]) > 32) { xs.push(i % sw); ys.push((i / sw) | 0); }
+    CAM.prev = g;
+  } else if (CAM.color) {
+    const [r0, g0, b0] = CAM.color, t2 = CAM.tol * CAM.tol;
+    for (let i = 0; i < n; i++) { const dr = d[i * 4] - r0, dg = d[i * 4 + 1] - g0, db = d[i * 4 + 2] - b0; if (dr * dr + dg * dg + db * db < t2) { xs.push(i % sw); ys.push((i / sw) | 0); } }
+  }
+  const minPts = CAM.mode === 'motion' ? 70 : 40;
+  if (xs.length > minPts) {
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    const q = (a, f) => a[Math.floor(a.length * f)];
+    const x0 = q(xs, .06), x1 = q(xs, .94), y0 = q(ys, .06), y1 = q(ys, .94);
+    const cx = q(xs, .5) * 5, cy = q(ys, .5) * 5 + CAM.oy, w = Math.max(40, (x1 - x0) * 5), h = Math.max(40, (y1 - y0) * 5);
+    if (!CAM.ent || !CAM.ent.alive) CAM.ent = spawn(S, CAM.lastCls || '物件', { x: cx, y: cy, w, h, draw: () => {}, noSprite: true });
+    else { const e = CAM.ent; e.x += (cx - e.x) * .5; e.y += (cy - e.y) * .5; e.w += (w - e.w) * .4; e.h += (h - e.h) * .4; }
+    CAM.lost = 0;
+  } else if (CAM.ent) { CAM.lost += dt; if (CAM.lost > .8) { CAM.ent.alive = false; CAM.ent = null; } }
+}
+async function camClassify() {
+  const e = CAM.ent; if (!CAM.model || !e || CAM.busy) return;
+  CAM.busy = true;
+  try {
+    const c = CAM.crop || (CAM.crop = document.createElement('canvas')); c.width = c.height = 224;
+    const cc = c.getContext('2d'), vw = CAM.video.videoWidth, k = vw / W, side = Math.max(e.w, e.h) * 1.15;
+    const vx = (W - (e.x + side / 2)) * k, vy = (e.y - CAM.oy - side / 2) * k;
+    cc.save(); cc.translate(224, 0); cc.scale(-1, 1); cc.drawImage(CAM.video, vx, vy, side * k, side * k, 0, 0, 224, 224); cc.restore();
+    const pr = await CAM.model.predict(c); pr.sort((a, b) => b.probability - a.probability);
+    const cls = pr[0].probability > .6 ? pr[0].className : '物件';
+    if (CAM.ent === e) { e.cls = cls; e.conf = pr[0].probability; CAM.lastCls = cls; }
+  } catch (err) { }
+  CAM.busy = false;
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('載入失敗：' + src)); document.head.appendChild(s); }); }
+async function loadTM(url) {
+  url = url.trim(); if (!url) return hint('先貼上 Teachable Machine 模型連結啦！（喺 TM 撳 Export Model ➔ Upload my model ➔ 複製連結）', 'think');
+  if (!url.endsWith('/')) url += '/';
+  hint('載入緊模型，等等…', 'think');
+  try {
+    if (!window.tmImage) {
+      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js');
+    }
+    CAM.model = await tmImage.load(url + 'model.json', url + 'metadata.json');
+    const labels = CAM.model.getClassLabels();
+    S.classes = ['物件', ...labels];
+    renderRules();
+    hint(`模型載入成功！識得 ${labels.length} 個類別：${labels.join('、')}。系統會先用追蹤框框住物件，再將框內畫面交俾你嘅 TM 模型分辨係邊個 Class。`, 'happy');
+  } catch (err) { hint('載入模型失敗：' + err.message + '。檢查下連結啱唔啱，同埋要有網絡。', 'sad'); }
+}
+
+/* micro:bit (Web Serial) */
+const MB = { port: null, writer: null, log: [] };
+async function mbConnect() {
+  if (!('serial' in navigator)) return hint('呢個瀏覽器唔支援 Web Serial，請用電腦版 Chrome 或 Edge 連接 micro:bit。', 'sad');
+  try {
+    MB.port = await navigator.serial.requestPort();
+    await MB.port.open({ baudRate: 115200 });
+    const enc = new TextEncoderStream(); enc.readable.pipeTo(MB.port.writable); MB.writer = enc.writable.getWriter();
+    hint('micro:bit 連線成功！而家「傳送訊號」積木會真係送去 micro:bit。', 'happy'); renderMB();
+  } catch (err) { hint('連唔到 micro:bit：' + err.message, 'sad'); }
+}
+function mbSend(msg) {
+  MB.log.unshift(`${new Date().toLocaleTimeString()} ➔ ${msg}${MB.writer ? '' : '（模擬）'}`); MB.log.length = Math.min(MB.log.length, 20);
+  if (MB.writer) MB.writer.write(msg + '\n').catch(() => {});
+  const el = $('#mbLog'); if (el) el.innerHTML = MB.log.map(esc).join('<br>');
+}
+function renderMB() {
+  const p = $('#mbPanel'); if (!S) return;
+  if (S.level.id !== 'sandbox') { p.innerHTML = '🔌 <b>micro:bit 硬件連線面板</b><br>🔒 完成所有故事關卡後，喺「自由創客沙盒」解鎖。'; return; }
+  p.innerHTML = `🔌 <b>micro:bit 硬件連線面板</b>
+    <div style="margin:6px 0"><button class="paybtn" id="mbBtn">${MB.writer ? '✅ 已連接' : '連接 micro:bit（Web Serial）'}</button></div>
+    加入動作積木「傳送訊號 [OPEN] 至 micro:bit」，就可以驅動真實嘅舵機開閘、LED 燈陣或蜂鳴器！
+    <pre>// micro:bit MakeCode (JavaScript)
+serial.redirectToUSB()
+serial.setBaudRate(BaudRate.BaudRate115200)
+serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    let msg = serial.readUntil(serial.delimiters(Delimiters.NewLine))
+    if (msg == "OPEN") pins.servoWritePin(AnalogPin.P0, 90)
+    if (msg == "CLOSE") pins.servoWritePin(AnalogPin.P0, 0)
+    if (msg == "LED") basic.showIcon(IconNames.Heart)
+    if (msg == "BEEP") music.playTone(988, music.beat(BeatFraction.Half))
+})</pre><div id="mbLog">${MB.log.map(esc).join('<br>')}</div>`;
+  $('#mbBtn').onclick = mbConnect;
+}
+
+defLevel({
+  id: 'sandbox', group: 'sandbox', num: '第四幕', icon: '🛠️', title: '自由創客沙盒', sub: 'Maker Sandbox · 真實鏡頭 + TM 模型 + micro:bit', mins: 60,
+  concept: '銜接 Teachable Machine 與真實鏡頭，自由設計常識科 / STEM 專題研習作品。',
+  tools: ['line', 'zone', 'flip', 'clear', 'pick', 'center', 'id', 'trail'], autoRun: true, allowAddRule: true, view3d: 'wall',
+  classes: ['物件'], groups: { '任何物件': '*' },
+  counters: ['計數器 A', '計數器 B'], deltas: ['1', '2', '5', '10'],
+  sounds: ['叮咚聲', '警報聲', '噴霧聲', '咔嚓聲', '嗶嗶聲', '超聲波驅趕音效'], devices: ['停車場閘杆開啟', '警報燈亮起'], texts: ['歡迎光臨！', '請注意！', '回收成功！'], mbMsgs: ['OPEN', 'CLOSE', 'LED', 'BEEP'],
+  palette: [
+    { type: 'cross', p: { cls: '', line: '', dir: '' } }, { type: 'inZone', p: { cls: '', zone: '' } }, { type: 'enterZone', p: { cls: '', zone: '' } },
+    { type: 'dwell', p: { sec: '' } }, { type: 'overlap', p: { ocls: '', mode: '' } },
+    { type: 'counter', p: { name: '計數器 A', delta: '1' } }, { type: 'counter', p: { name: '計數器 B', delta: '1' } },
+    { type: 'sound', p: { name: '' } }, { type: 'device', p: { name: '' } }, { type: 'snapshot', p: {} }, { type: 'text', p: { msg: '' } }, { type: 'microbit', p: { msg: 'OPEN' } },
+  ],
+  rules: [{ label: '規則 1', blocks: [{ type: 'cross', p: { cls: '', line: '', dir: '' } }] }],
+  dialog: [
+    { who: 'lens', text: '恭喜你完成所有故事關卡！自由創客沙盒正式解鎖，可以用嚟做常識科 / STEM 專題研習比賽作品！' },
+    { who: 'lens', text: '第一步：喺 Teachable Machine 訓練好自己嘅模型（例如唔同顏色嘅回收膠樽、手勢卡、名牌），複製模型連結貼入【匯入 TM 模型】。' },
+    { who: 'lens', text: '第二步：原生 TM 只識認全圖，所以平台提供「動態移動追蹤框」或「顏色鎖定框」，自動框出物件、計中心點同 ID，再將框內畫面交俾你嘅 TM 模型分類。' },
+    { who: 'lens', text: '第三步：對住真實書枱或模型沙盤，喺鏡頭畫面上自由劃出感應線同感應區域框。' },
+    { who: 'blocky', text: '第四步：撳右邊【連接 micro:bit】，加入「傳送訊號 [OPEN] 至 micro:bit」積木，就可以驅動真實嘅舵機、LED 同蜂鳴器啦！' },
+  ],
+  steps: [
+    { t: '第一步（載入自訂模型）：貼上 Teachable Machine 模型連結，撳【匯入 TM 模型】（可選）', done: () => !!CAM.model },
+    { t: '第二步（選擇定位引擎）：開啟鏡頭，揀「動態移動追蹤框」或「顏色鎖定框」', done: () => !!CAM.stream },
+    { t: '第三步（佈置空間線與框）：喺鏡頭畫面劃感應線同感應區域框', done: S => S.lines.length + S.zones.length > 0 },
+    { t: '第四步（連接實體 micro:bit）：加入「傳送訊號至 micro:bit」積木並連接', done: () => !!MB.writer },
+  ],
+  firstHint: '撳左下【📷 開啟鏡頭】開始！積木庫入面嘅黃色「事件」積木可以新增規則，其他積木會加入已選中嘅規則。',
+  init(S) { S.devs = {}; },
+  update(S, dt) {
+    for (const k in S.devs) if (S.devs[k] > 0) S.devs[k] -= dt;
+    if (!CAM.video) return;
+    CAM.acc += dt; if (CAM.acc > .05) { camTrack(S, CAM.acc); CAM.acc = 0; }
+    CAM.clsAcc += dt; if (CAM.clsAcc > .4) { CAM.clsAcc = 0; camClassify(); }
+  },
+  onDevice(S, n) { S.devs[n] = 2.5; },
+  onPick(S, p) {
+    if (!CAM.video) return hint('先開啟鏡頭先可以揀顏色喔！', 'think');
+    const sx = clamp(Math.round(p.x / 5), 2, CAM.sw - 3), sy = clamp(Math.round((p.y - CAM.oy) / 5), 2, CAM.sh - 3);
+    const d = CAM.sctx.getImageData(sx - 2, sy - 2, 5, 5).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < 25; i++) { r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; }
+    CAM.color = [r / 25, g / 25, b / 25]; CAM.mode = 'color'; $('#trackMode').value = 'color';
+    $('#colorSw').style.background = `rgb(${CAM.color.map(Math.round).join(',')})`;
+    hint('已鎖定呢隻顏色！系統會自動框住畫面中呢隻顏色嘅物件。如果框唔準，調一調「容差」。', 'happy');
+  },
+  drawBg(c, S) {
+    c.fillStyle = '#0f172a'; c.fillRect(0, 0, W, H);
+    if (CAM.video) { c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(CAM.video, 0, CAM.oy, W, CAM.sh * 5); c.restore(); }
+    else { txt(c, '📷', W / 2, 220, { size: 70 }); txt(c, '撳下面「📷 開啟鏡頭」開始真實鏡頭模式', W / 2, 300, { color: '#e2e8f0', size: 18 }); txt(c, '可以配合卡紙、玩具模型或者 Teachable Machine 模型使用', W / 2, 332, { color: '#94a3b8', size: 14 }); }
+  },
+  drawFg(c) { if (CAM.ent && CAM.ent.conf) txt(c, `TM 信心度 ${(CAM.ent.conf * 100).toFixed(0)}%`, CAM.ent.x, CAM.ent.y + CAM.ent.h / 2 + 16, { color: '#fff', stroke: '#0f172a', size: 12 }); },
+  extraHTML: () => `<button class="tool" id="camBtn">${CAM.stream ? '⏹ 關閉鏡頭' : '📷 開啟鏡頭'}</button>
+    <select id="trackMode"><option value="motion">動態移動追蹤框</option><option value="color">顏色鎖定框</option></select>
+    <span id="colorSw" style="width:20px;height:20px;border-radius:6px;border:2px solid #cbd5e1;display:inline-block"></span>
+    <label>容差 <input type="range" id="tolR" min="20" max="130" value="${CAM.tol}"></label>
+    <input type="text" id="tmUrl" placeholder="貼上 Teachable Machine 模型連結，例如 https://teachablemachine.withgoogle.com/models/xxxx/">
+    <button class="tool" id="tmBtn">匯入 TM 模型</button>`,
+  extraBind() {
+    $('#camBtn').onclick = () => CAM.stream ? camStop() : camStart();
+    $('#trackMode').value = CAM.mode;
+    $('#trackMode').onchange = e => { CAM.mode = e.target.value; CAM.prev = null; if (CAM.mode === 'color' && !CAM.color) hint('揀【🎯 揀顏色】工具，再撳畫面入面你想追蹤嘅顏色。', 'think'); };
+    $('#tolR').oninput = e => CAM.tol = +e.target.value;
+    $('#tmBtn').onclick = () => loadTM($('#tmUrl').value);
+  },
+  outHTML: () => `<div class="device"><div class="lamp" id="sbGate"></div><div><div class="dv-name">虛擬裝置：停車場閘杆</div><b id="sbGateTxt">關閉</b></div></div>
+    <div class="device"><div class="lamp" id="sbAlarm"></div><div><div class="dv-name">虛擬裝置：警報燈</div><b id="sbAlarmTxt">待命</b></div></div>
+    <div class="device col"><div class="dv-name">📸 截圖紀錄</div><div id="snaps" class="snaps"></div></div>`,
+  outUpdate(S) {
+    const g = S.devs['停車場閘杆開啟'] > 0, a = S.devs['警報燈亮起'] > 0;
+    $('#sbGate').className = 'lamp' + (g ? ' g' : ''); $('#sbGateTxt').textContent = g ? '已開啟' : '關閉';
+    $('#sbAlarm').className = 'lamp' + (a ? ' blinkr' : ''); $('#sbAlarmTxt').textContent = a ? '警報中！' : '待命';
+    $('#snaps').innerHTML = S.snaps.slice(0, 10).map(s => `<div>${s}</div>`).join('') || '（暫時未有）';
+  },
+  monitor: S => [['鏡頭', CAM.stream ? '開啟' : '關閉'], ['定位引擎', CAM.mode === 'motion' ? '動態移動追蹤框' : '顏色鎖定框'], ['TM 模型', CAM.model ? '已載入' : '未載入'], ['追蹤物件', CAM.ent ? `${CAM.ent.cls} #${CAM.ent.idn} (${CAM.ent.x | 0}, ${CAM.ent.y | 0})` : '—'], ...defaultMonitor().slice(-3)],
+  win: { title: '', text: '' },
+});
+
+/* =========================================================
+   3D 渲染器（Three.js）：邏輯照用 2D 座標，畫面以 3D 立體呈現
+   floor 模式：800×560 平面 = 地面；wall 模式：800×560 平面 = 牆身
+   ========================================================= */
+const R3 = {
+  ok: false, mode: 'floor', objs: new Map(), lineCache: new Map(), zoneCache: new Map(), etex: {}, orbit: false,
+  cam: { theta: 0, phi: .92, r: 880 }, camT: { theta: 0, phi: .92, r: 880 },
+  init() {
+    if (!window.THREE) return;
+    const T = THREE;
+    try { this.renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { return; }
+    const r = this.renderer;
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    r.outputEncoding = T.sRGBEncoding;
+    r.domElement.id = 'stage3d';
+    cv.after(r.domElement);
+    cv.style.display = 'none';
+    this.scene = new T.Scene();
+    this.camera = new T.PerspectiveCamera(45, W / H, 1, 6000);
+    this.scene.add(new T.HemisphereLight(0xffffff, 0x94a3b8, .95));
+    const dl = new T.DirectionalLight(0xffffff, .55); dl.position.set(-300, 700, 500); this.scene.add(dl);
+    this.floorTex = new T.CanvasTexture(cv); this.floorTex.encoding = T.sRGBEncoding;
+    this.floorTex.anisotropy = r.capabilities.getMaxAnisotropy(); this.floorTex.userData.shared = true;
+    this.ray = new T.Raycaster();
+    this.world = new T.Group(); this.scene.add(this.world);
+    this.ok = true;
+    this.bindCam();
+    bindStage(r.domElement);
+    new ResizeObserver(() => this.resize()).observe($('.stage-wrap'));
+    $('#camCtl').hidden = false;
+    $('#camCtl').addEventListener('click', e => {
+      const c = e.target.dataset.c; if (!c) return;
+      const t = this.camT;
+      if (c === 'l') t.theta += .5;
+      if (c === 'r') t.theta -= .5;
+      if (c === 'top') { if (this.mode === 'floor') Object.assign(t, { theta: 0, phi: .02, r: 760 }); else Object.assign(t, { theta: 0, phi: Math.PI / 2, r: 800 }); }
+      if (c === 'reset') this.resetCam();
+      if (c === 'orbit') { this.orbit = !this.orbit; e.target.classList.toggle('on', this.orbit); hint(this.orbit ? '「拖曳轉視角」已開啟：而家左鍵拖曳會旋轉鏡頭。想再劃線／捉物件就再撳一次關閉。' : '已關閉「拖曳轉視角」，左鍵返回用嚟劃線、畫框同捉物件。', 'think'); }
+      if (this.mode === 'wall') t.theta = clamp(t.theta, -1.1, 1.1);
+    });
+  },
+  resize() {
+    const w = $('.stage-wrap').clientWidth; if (!w) return;
+    const h = Math.round(w * H / W);
+    this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  },
+  dispose(o) {
+    o.traverse(n => {
+      if (n.geometry) n.geometry.dispose();
+      for (const m of n.material ? [].concat(n.material) : []) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); }
+    });
+    if (o.parent) o.parent.remove(o);
+  },
+  setupLevel(L) {
+    if (!this.ok) return;
+    const T = THREE;
+    this.dispose(this.world); this.world = new T.Group(); this.scene.add(this.world);
+    this.objs.clear(); this.lineCache.clear(); this.zoneCache.clear(); this.prev = null;
+    this.mode = L.view3d || 'floor';
+    this.scene.background = new T.Color(L.sky3d || 0xdbeafe);
+    const fm = new T.MeshBasicMaterial({ map: this.floorTex });
+    if (this.mode === 'floor') {
+      const m = new T.Mesh(new T.PlaneGeometry(W, H), fm); m.rotation.x = -Math.PI / 2; this.world.add(m);
+      const base = new T.Mesh(new T.BoxGeometry(W + 24, 40, H + 24), this.mat(0x475569)); base.position.y = -20.5; this.world.add(base);
+    } else {
+      const m = new T.Mesh(new T.PlaneGeometry(W, H), fm); m.position.set(0, H / 2, 0); this.world.add(m);
+      const fr = new T.Mesh(new T.BoxGeometry(W + 24, H + 24, 16), this.mat(0x475569)); fr.position.set(0, H / 2, -8.5); this.world.add(fr);
+      const fl = new T.Mesh(new T.PlaneGeometry(W + 500, 460), this.mat(0xcbd5e1)); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -12, 230); this.world.add(fl);
+    }
+    this.props = new T.Group(); this.world.add(this.props);
+    L.scene3D && L.scene3D(this, T);
+    this.resetCam(true); this.resize();
+  },
+  resetCam(snap) {
+    this.camT = this.mode === 'floor' ? { theta: 0, phi: .72, r: 830 } : { theta: -.15, phi: 1.32, r: 870 };
+    if (snap) this.cam = { ...this.camT };
+  },
+  limits() { return this.mode === 'floor' ? { lo: .02, hi: 1.38 } : { lo: .85, hi: 1.62 }; },
+  updateCam() {
+    const c = this.cam, t = this.camT;
+    c.theta += (t.theta - c.theta) * .12; c.phi += (t.phi - c.phi) * .12; c.r += (t.r - c.r) * .12;
+    const tg = this.mode === 'floor' ? new THREE.Vector3(0, 0, 10) : new THREE.Vector3(0, H / 2 - 20, 60);
+    const sp = Math.sin(c.phi);
+    this.camera.position.set(tg.x + c.r * sp * Math.sin(c.theta), tg.y + c.r * Math.cos(c.phi), tg.z + c.r * sp * Math.cos(c.theta));
+    this.camera.lookAt(tg);
+  },
+  bindCam() {
+    const el = this.renderer.domElement; let d = null;
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('pointerdown', e => {
+      if (e.button === 2 || e.button === 1 || (e.button === 0 && (this.orbit || e.altKey))) {
+        d = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); e.preventDefault();
+      }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!d) return; e.stopImmediatePropagation();
+      const lim = this.limits(), t = this.camT;
+      t.theta -= (e.clientX - d.x) * .008; t.phi = clamp(t.phi - (e.clientY - d.y) * .006, lim.lo, lim.hi);
+      if (this.mode === 'wall') t.theta = clamp(t.theta, -1.1, 1.1);
+      this.cam.theta = t.theta; this.cam.phi = t.phi;
+      d = { x: e.clientX, y: e.clientY };
+    });
+    const up = e => { if (d) { d = null; e.stopImmediatePropagation(); } };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', e => { e.preventDefault(); this.camT.r = clamp(this.camT.r * (1 + Math.sign(e.deltaY) * .08), 380, 1700); }, { passive: false });
+  },
+  P(x, y, a = 0) { return this.mode === 'floor' ? new THREE.Vector3(x - W / 2, a, y - H / 2) : new THREE.Vector3(x - W / 2, H - y, a); },
+  setRay(ev) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), this.camera);
+  },
+  ground(ev) {
+    this.setRay(ev);
+    const pl = this.mode === 'floor' ? new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) : new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const p = new THREE.Vector3();
+    if (!this.ray.ray.intersectPlane(pl, p)) return null;
+    return this.mode === 'floor' ? { x: p.x + W / 2, y: p.z + H / 2 } : { x: p.x + W / 2, y: H - p.y };
+  },
+  pickEntity(ev) {
+    this.setRay(ev);
+    const list = []; for (const [e, o] of this.objs) if (e.draggable && e.alive) list.push(o.body);
+    const hit = this.ray.intersectObjects(list, true)[0];
+    let n = hit && hit.object; while (n && !n.userData.ent) n = n.parent;
+    return n ? n.userData.ent : null;
+  },
+
+  /* ---------- 道具工具 ---------- */
+  mat(c) { return new THREE.MeshLambertMaterial({ color: c }); },
+  box(x, y, w, h, ht, c, a = 0) {
+    const fl = this.mode === 'floor';
+    const m = new THREE.Mesh(fl ? new THREE.BoxGeometry(w, ht, h) : new THREE.BoxGeometry(w, h, ht), this.mat(c));
+    m.position.copy(this.P(x + w / 2, y + h / 2, a + ht / 2)); this.props.add(m); return m;
+  },
+  rim(x, y, w, h, ht, c) {
+    const t = 6;
+    this.box(x, y, w, t, ht, c); this.box(x, y + h - t, w, t, ht, c); this.box(x, y, t, h, ht, c); this.box(x + w - t, y, t, h, ht, c);
+  },
+  cyl(x, y, r, ht, c, a = 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, ht, 16), this.mat(c)); m.position.copy(this.P(x, y, a + ht / 2)); this.props.add(m); return m; },
+  ball(x, y, r, c, a = 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshLambertMaterial({ color: c, emissive: 0 })); m.position.copy(this.P(x, y, a)); this.props.add(m); return m; },
+  tree(x, y, s = 1) {
+    this.cyl(x, y, 5 * s, 30 * s, 0x92400e);
+    for (const [k, r] of [[0, 28], [1, 21]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(r * s, 46 * s, 12), this.mat(k ? 0x22c55e : 0x15803d)); c.position.copy(this.P(x, y, (48 + k * 26) * s)); this.props.add(c); }
+  },
+  trafficCone(x, y) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(11, 30, 16), this.mat(0xf97316)); c.position.copy(this.P(x, y, 15)); this.props.add(c);
+    this.box(x - 14, y - 14, 28, 28, 3, 0xf97316);
+  },
+
+  /* ---------- 物件 ---------- */
+  emojiTex(emo, flip) {
+    const k = emo + (flip ? 'F' : ''); if (this.etex[k]) return this.etex[k];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.font = '108px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (flip) { x.translate(128, 0); x.scale(-1, 1); }
+    x.fillText(emo, 64, 70);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.userData.shared = true;
+    return this.etex[k] = t;
+  },
+  glowTex() {
+    if (this.gtex) return this.gtex;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,70,70,1)'); g.addColorStop(.4, 'rgba(255,70,70,.5)'); g.addColorStop(1, 'rgba(255,70,70,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    this.gtex = new THREE.CanvasTexture(c); this.gtex.userData.shared = true; return this.gtex;
+  },
+  textSprite(o, key, text, bg, fg, h) {
+    let s = o[key];
+    const sig = text + '|' + bg;
+    if (s && s.userData.sig === sig) return s;
+    const c = document.createElement('canvas'), x = c.getContext('2d'), f = '700 30px "PingFang HK","Noto Sans TC",sans-serif';
+    x.font = f; const tw = Math.ceil(x.measureText(text).width) + 24; c.width = tw; c.height = 44;
+    x.font = f; x.fillStyle = bg; rr(x, 0, 0, tw, 44, 10); x.fill();
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, tw / 2, 23);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); s.renderOrder = 20; s.center.set(.5, 0); o[key] = s; o.g.add(s); }
+    else { s.material.map.dispose(); s.material.map = tex; s.material.needsUpdate = true; }
+    s.userData.sig = sig; s.scale.set(h * tw / 44, h, 1);
+    return s;
+  },
+  model(e) {
+    const T = THREE, g = new T.Group(), M = c => this.mat(c);
+    const add = (geo, c, x, y, z) => { const m = new T.Mesh(geo, M(c)); m.position.set(x, y, z); g.add(m); return m; };
+    const wheel = (x, y, z, r) => { const m = add(new T.CylinderGeometry(r, r, 6, 14), 0x111827, x, y, z); m.rotation.x = Math.PI / 2; };
+    const len = e.w, wd = e.h * .82;
+    if (e.model === 'car' || e.model === 'toycar') {
+      const col = e.model === 'toycar' ? 0x2563eb : 0xdc2626;
+      add(new T.BoxGeometry(len, 18, wd), col, 0, 17, 0);
+      add(new T.BoxGeometry(len * .52, 16, wd * .84), 0xbfdbfe, -len * .06, 34, 0);
+      add(new T.BoxGeometry(len * .54, 3, wd * .88), col, -len * .06, 43, 0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) wheel(sx * len * .32, 8, sz * wd / 2, 8);
+      for (const sz of [-1, 1]) add(new T.BoxGeometry(2, 5, 7), 0xfde047, len / 2 + 1, 19, sz * wd * .3);
+    } else if (e.model === 'bus') {
+      add(new T.BoxGeometry(len, 48, wd), 0xf59e0b, 0, 32, 0);
+      add(new T.BoxGeometry(len * .92, 13, wd + 1), 0x1e3a8a, -len * .02, 40, 0);
+      add(new T.BoxGeometry(2, 18, wd * .8), 0x93c5fd, len / 2 + 1, 40, 0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) wheel(sx * len * .32, 9, sz * wd / 2, 9);
+    } else if (e.model === 'helmet') {
+      add(new T.SphereGeometry(18, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xfacc15, 0, 4, 0);
+      add(new T.CylinderGeometry(25, 25, 3, 24), 0xeab308, 0, 4, 0);
+      add(new T.BoxGeometry(5, 4, 34), 0xeab308, 0, 21, 0);
+    }
+    return g;
+  },
+  info(e, dt) {
+    const an = e.anchor && e.anchor.alive ? e.anchor : null;
+    const x = an ? an.x : e.x, y = an ? an.y : e.y;
+    let tgt = an && e.anchorAlt ? e.anchorAlt : 0;
+    if (e.canFly && e.flying) tgt += 95;
+    if (e.leaf) tgt += 25 + Math.sin(S.clock * 2 + e.idn) * 12;
+    e._alt = e._alt === undefined ? tgt : e._alt + (tgt - e._alt) * Math.min(1, dt * 5);
+    const s = e.size || Math.max(e.w, e.h);
+    const hgt = { car: 46, toycar: 46, bus: 58, helmet: 24 }[e.model] || s * .85;
+    return { x, y, alt: e._alt, s, hgt };
+  },
+  box3(e, inf) {
+    if (this.mode === 'floor') return { c: this.P(inf.x, inf.y, inf.alt + inf.hgt / 2), s: [e.w, inf.hgt, e.h] };
+    return { c: this.P(inf.x, inf.y, 70), s: [e.w, e.h, 44] };
+  },
+  screenRect(e) {
+    if (!this.objs.get(e)) return null;
+    const bx = this.box3(e, this.info(e, 0)), r = this.renderer.domElement.getBoundingClientRect(), w = $('.stage-wrap').getBoundingClientRect();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const sx of [-.5, .5]) for (const sy of [-.5, .5]) for (const sz of [-.5, .5]) {
+      const v = new THREE.Vector3(bx.c.x + sx * bx.s[0], bx.c.y + sy * bx.s[1], bx.c.z + sz * bx.s[2]).project(this.camera);
+      const px = (v.x + 1) / 2 * r.width + r.left - w.left, py = (1 - v.y) / 2 * r.height + r.top - w.top;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  },
+  makeEnt(e) {
+    const T = THREE, g = new T.Group(), o = { g };
+    let body;
+    if (e.noSprite) body = new T.Group();
+    else if (e.model) body = this.model(e);
+    else {
+      let map;
+      if (e.draw) { o.cc = document.createElement('canvas'); o.cc.width = o.cc.height = 160; map = new T.CanvasTexture(o.cc); map.encoding = T.sRGBEncoding; }
+      else { map = this.emojiTex(e.emoji, !!e.flip); o.key = e.emoji + (e.flip ? 'F' : ''); }
+      body = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, alphaTest: .06 }));
+    }
+    body.userData.ent = e; g.add(body); o.body = body;
+    if (this.mode === 'floor' && !e.noSprite) {
+      o.shadow = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false }));
+      o.shadow.rotation.x = -Math.PI / 2; g.add(o.shadow);
+    }
+    o.box = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)), new T.LineBasicMaterial({ color: 0xffffff })); g.add(o.box);
+    o.dot = new T.Mesh(new T.SphereGeometry(5, 14, 10), new T.MeshBasicMaterial({ color: 0xff3b3b })); g.add(o.dot);
+    o.glow = new T.Sprite(new T.SpriteMaterial({ map: this.glowTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); o.glow.scale.set(38, 38, 1); g.add(o.glow);
+    o.pole = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3)), new T.LineBasicMaterial({ color: 0xff3b3b }));
+    o.pole.frustumCulled = false; g.add(o.pole);
+    o.trail = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(60 * 3), 3)), new T.LineBasicMaterial({ color: 0xef4444 }));
+    o.trail.frustumCulled = false; g.add(o.trail);
+    this.world.add(g); this.objs.set(e, o);
+    return o;
+  },
+  syncEntities(dt) {
+    const T = THREE, seen = new Set(), fl = this.mode === 'floor';
+    for (const e of S.entities) {
+      seen.add(e);
+      const o = this.objs.get(e) || this.makeEnt(e), inf = this.info(e, dt), b = o.body;
+      if (e.model) {
+        b.position.copy(this.P(inf.x, inf.y, inf.alt));
+        const dx = inf.x - (o.lx ?? inf.x), dy = inf.y - (o.ly ?? inf.y);
+        if (Math.hypot(dx, dy) > .3) o.head = Math.atan2(dy, dx);
+        if (o.head !== undefined) b.rotation.y = -o.head;
+        o.lx = inf.x; o.ly = inf.y;
+      } else if (!e.noSprite) {
+        const m = b.material;
+        if (o.cc) {
+          const c = o.cc.getContext('2d'); c.clearRect(0, 0, 160, 160); c.save(); c.translate(80, 84); c.scale(1.5, 1.5);
+          const px = Object.create(e); px.x = 0; px.y = 0; e.draw(c, px, S); c.restore(); m.map.needsUpdate = true;
+        } else {
+          const key = e.emoji + (e.flip ? 'F' : '');
+          if (o.key !== key) { m.map = this.emojiTex(e.emoji, !!e.flip); m.needsUpdate = true; o.key = key; }
+        }
+        const rolling = typeof e.rot === 'number';
+        m.rotation = rolling ? -e.rot : 0;
+        const sz = o.cc ? inf.s * 1.3 : inf.s * 1.1;
+        b.scale.set(sz, sz, 1);
+        if (!fl) { b.center.set(.5, .5); b.position.copy(this.P(inf.x, inf.y, 70)); }
+        else if (rolling) { b.center.set(.5, .5); b.position.copy(this.P(inf.x, inf.y, inf.alt + sz * .45)); }
+        else { b.center.set(.5, o.cc ? .14 : .05); b.position.copy(this.P(inf.x, inf.y, inf.alt)); }
+      }
+      if (o.shadow) {
+        const k = 1 / (1 + inf.alt / 90);
+        o.shadow.position.copy(this.P(inf.x, inf.y, .6)); o.shadow.scale.set(e.w * .5 * k, e.h * .4 * k, 1);
+        o.shadow.visible = !(e.anchor && e.anchor.alive);
+      }
+      const det = e.detect !== false && !e.ignore, showBox = S.show.box && det;
+      const col = e.caught > 0 ? '#ef4444' : clsColor(e.cls), bx = this.box3(e, inf);
+      o.box.visible = showBox;
+      if (showBox) { o.box.position.copy(bx.c); o.box.scale.set(...bx.s); o.box.material.color.set(col); }
+      let label = S.show.id ? `${e.cls} #${e.idn}` : e.cls;
+      if (e.caught > 0 && S.level.caughtLabel) label += ' ' + S.level.caughtLabel;
+      const ls = this.textSprite(o, 'label', label, col, '#fff', 17);
+      ls.visible = showBox;
+      ls.position.copy(fl ? this.P(inf.x, inf.y, inf.alt + inf.hgt + 6) : this.P(inf.x, inf.y - e.h / 2 - 4, 92));
+      if (S.showCoords && showBox) {
+        const cs = this.textSprite(o, 'coord', `(X: ${e.x | 0}, Y: ${e.y | 0})`, 'rgba(15,23,42,.85)', '#fff', 15);
+        cs.visible = true; cs.position.copy(fl ? this.P(inf.x, inf.y + e.h / 2 + 22, 2) : this.P(inf.x, inf.y + e.h / 2 + 22, 92));
+      } else if (o.coord) o.coord.visible = false;
+      const sc = S.show.center && det;
+      const dp = fl ? this.P(inf.x, inf.y, 3) : this.P(inf.x, inf.y, 74);
+      o.dot.visible = o.glow.visible = sc; o.dot.position.copy(dp); o.glow.position.copy(dp);
+      o.pole.visible = sc && fl && inf.alt > 8;
+      if (o.pole.visible) { const pa = o.pole.geometry.attributes.position, top = this.P(inf.x, inf.y, inf.alt); pa.setXYZ(0, dp.x, dp.y, dp.z); pa.setXYZ(1, top.x, top.y, top.z); pa.needsUpdate = true; }
+      o.trail.visible = S.show.trail && e.trail.length > 1;
+      if (o.trail.visible) {
+        const pa = o.trail.geometry.attributes.position, n = Math.min(60, e.trail.length);
+        for (let i = 0; i < n; i++) { const t = e.trail[e.trail.length - n + i], v = fl ? this.P(t.x, t.y, 2.5) : this.P(t.x, t.y, 72); pa.setXYZ(i, v.x, v.y, v.z); }
+        pa.needsUpdate = true; o.trail.geometry.setDrawRange(0, n);
+      }
+      if (e.ring) {
+        const p = Math.round(e.ring.p * 40) / 40;
+        if (!o.ring || o.ringP !== p) {
+          if (o.ring) this.dispose(o.ring);
+          o.ring = new T.Mesh(new T.RingGeometry(26, 33, 48, 1, Math.PI / 2, Math.max(.01, p * Math.PI * 2)), new T.MeshBasicMaterial({ color: 0xf59e0b, side: T.DoubleSide, depthTest: false, transparent: true }));
+          o.ring.renderOrder = 6; if (fl) o.ring.rotation.x = -Math.PI / 2; o.g.add(o.ring); o.ringP = p;
+        }
+        o.ring.material.color.setHex(e.ring.ok ? 0x22c55e : 0xf59e0b);
+        o.ring.position.copy(fl ? this.P(inf.x, inf.y, 4) : this.P(inf.x, inf.y, 76));
+      } else if (o.ring) { this.dispose(o.ring); o.ring = null; o.ringP = -1; }
+    }
+    for (const [e, o] of this.objs) if (!seen.has(e)) { this.dispose(o.g); this.objs.delete(e); }
+  },
+
+  /* ---------- 感應線 / 感應框 ---------- */
+  buildLine(L, sel, preview) {
+    const T = THREE, o = { g: new T.Group(), mats: [] }, fl = this.mode === 'floor';
+    const a = this.P(L.a.x, L.a.y), b = this.P(L.b.x, L.b.y), mid = a.clone().add(b).multiplyScalar(.5), len = Math.max(1, a.distanceTo(b));
+    const n = lineNormal(L), dir = fl ? new T.Vector3(n.x, 0, n.y) : new T.Vector3(n.x, -n.y, 0);
+    const mat = () => { const m = new T.MeshBasicMaterial({ color: 0xef4444 }); o.mats.push(m); return m; };
+    if (fl) {
+      const ang = -Math.atan2(b.z - a.z, b.x - a.x);
+      o.curtain = new T.Mesh(new T.PlaneGeometry(len, 70), new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: .26, side: T.DoubleSide, depthWrite: false }));
+      o.curtain.position.copy(mid).add(new T.Vector3(0, 35, 0)); o.curtain.rotation.y = ang; o.g.add(o.curtain); o.mats.push(o.curtain.material);
+      for (const [y, t] of [[2, sel ? 10 : 6], [70, 3]]) { const m = new T.Mesh(new T.BoxGeometry(len, t, t), mat()); m.position.copy(mid).add(new T.Vector3(0, y, 0)); m.rotation.y = ang; o.g.add(m); }
+      for (const p of [a, b]) { const post = new T.Mesh(new T.CylinderGeometry(3.5, 3.5, 72, 10), mat()); post.position.copy(p).add(new T.Vector3(0, 36, 0)); o.g.add(post); }
+    } else {
+      const m = new T.Mesh(new T.BoxGeometry(len, sel ? 10 : 6, 8), mat()); m.position.copy(mid).add(new T.Vector3(0, 0, 8)); m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); o.g.add(m);
+    }
+    const base = mid.clone().add(fl ? new T.Vector3(0, 36, 0) : new T.Vector3(0, 0, 10));
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+    const shaft = new T.Mesh(new T.CylinderGeometry(3, 3, 34, 8), mat()); shaft.quaternion.copy(q); shaft.position.copy(base).addScaledVector(dir, 17); o.g.add(shaft);
+    const cone = new T.Mesh(new T.ConeGeometry(10, 22, 16), mat()); cone.quaternion.copy(q); cone.position.copy(base).addScaledVector(dir, 44); o.g.add(cone);
+    if (!preview) {
+      this.textSprite(o, 'la', 'A', '#64748b', '#fff', 22).position.copy(base).addScaledVector(dir, -28);
+      this.textSprite(o, 'lb', 'B', '#ef4444', '#fff', 22).position.copy(base).addScaledVector(dir, 68);
+      this.textSprite(o, 'nm', lineDisplay(L.name), '#ef4444', '#fff', 18).position.copy(b).add(fl ? new T.Vector3(0, 78, 0) : new T.Vector3(0, -26, 12));
+    }
+    this.world.add(o.g);
+    return o;
+  },
+  syncLines() {
+    const seen = new Set();
+    S.lines.forEach((L, i) => {
+      seen.add(L);
+      const sig = [L.a.x, L.a.y, L.b.x, L.b.y, i === S.selLine, L.name].join();
+      let o = this.lineCache.get(L);
+      if (!o || o.sig !== sig) { if (o) this.dispose(o.g); o = this.buildLine(L, i === S.selLine); o.sig = sig; this.lineCache.set(L, o); }
+      const col = L.flash > 0 ? (L.flashOk ? 0x22c55e : 0x94a3b8) : 0xef4444;
+      o.mats.forEach(m => m.color.setHex(col));
+      if (o.curtain) o.curtain.material.opacity = L.flash > 0 ? .5 : .26;
+    });
+    for (const [L, o] of this.lineCache) if (!seen.has(L)) { this.dispose(o.g); this.lineCache.delete(L); }
+  },
+  buildZone(Z, preview) {
+    const T = THREE, o = { g: new T.Group() }, fl = this.mode === 'floor', ht = fl ? 50 : 120;
+    const geo = fl ? new T.BoxGeometry(Z.w, ht, Z.h) : new T.BoxGeometry(Z.w, Z.h, ht);
+    o.fill = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: .16, depthWrite: false }));
+    o.edge = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0x2563eb }));
+    const c = this.P(Z.x + Z.w / 2, Z.y + Z.h / 2, ht / 2);
+    o.fill.position.copy(c); o.edge.position.copy(c); o.g.add(o.fill, o.edge);
+    if (!preview) this.textSprite(o, 'lb', zoneDisplay(Z.name), '#2563eb', '#fff', 18).position.copy(fl ? this.P(Z.x + Z.w / 2, Z.y, ht + 4) : this.P(Z.x + Z.w / 2, Z.y - 4, ht));
+    this.world.add(o.g);
+    return o;
+  },
+  syncZones() {
+    const seen = new Set();
+    for (const Z of S.zones) {
+      seen.add(Z);
+      const sig = [Z.x, Z.y, Z.w, Z.h, Z.name].join();
+      let o = this.zoneCache.get(Z);
+      if (!o || o.sig !== sig) { if (o) this.dispose(o.g); o = this.buildZone(Z); o.sig = sig; this.zoneCache.set(Z, o); }
+      const on = Z.flash > 0;
+      o.fill.material.color.setHex(on ? 0x22c55e : 0x3b82f6); o.fill.material.opacity = on ? .32 : .16;
+      o.edge.material.color.setHex(on ? 0x16a34a : 0x2563eb);
+    }
+    for (const [Z, o] of this.zoneCache) if (!seen.has(Z)) { this.dispose(o.g); this.zoneCache.delete(Z); }
+  },
+  syncPreview() {
+    if (this.prev) { this.dispose(this.prev.g); this.prev = null; }
+    const d = S.drag; if (!d) return;
+    if (d.kind === 'line' && Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) > 4) this.prev = this.buildLine({ a: d.a, b: d.b, name: '' }, false, true);
+    if (d.kind === 'zone') { const r = normRect(d.a, d.b); if (r.w > 3 && r.h > 3) this.prev = this.buildZone(r, true); }
+  },
+  render(dt) {
+    this.floorTex.needsUpdate = true;
+    S.level.update3D && S.level.update3D(S, this);
+    this.syncEntities(dt || 0); this.syncLines(); this.syncZones(); this.syncPreview();
+    this.updateCam();
+    this.renderer.render(this.scene, this.camera);
+  },
+};
+
+/* =========================================================
+   首頁地圖
+   ========================================================= */
+function lvCard(id) {
+  const L = LEVELS[id], un = isUnlocked(id), done = PROG.done[id];
+  return `<div class="card lv ${un ? '' : 'locked'} ${done ? 'done' : ''}" data-id="${id}">
+    <div class="ico">${L.icon}</div><div class="num">${L.num}</div><h3>${L.title}</h3><div class="sub">${L.sub}</div>
+    <div class="concept">${L.concept}</div><div class="meta"><span>⏱ 建議 ${L.mins} 分鐘</span><span>${un ? (done ? '再玩一次 ➔' : '開始 ➔') : '未解鎖'}</span></div></div>`;
+}
+function renderMap() {
+  $('#mapChapters').innerHTML = ['ch1', 'ch2', 'ch3', 'ch4'].map(lvCard).join('');
+  $('#mapScenes').innerHTML = ['s1', 's2', 's3', 's4'].map(lvCard).join('');
+  const un = isUnlocked('sandbox');
+  $('#mapSandbox').innerHTML = `<div class="card lv sandboxcard ${un ? '' : 'locked'}" data-id="sandbox"><div class="ico">🛠️</div><div style="flex:1">
+    <div class="num">自由創客沙盒（Maker Sandbox）</div><h3>銜接 Teachable Machine 與真實鏡頭四步曲</h3>
+    <div class="concept">① 載入自訂 TM 模型 ② 選擇定位引擎（動態移動追蹤框 / 顏色鎖定框）③ 佈置空間線與框 ④ 連接實體 micro:bit（Web Serial），驅動舵機開閘、LED 燈陣或蜂鳴器！</div>
+    <div class="meta"><span>完成所有故事關卡後解鎖</span><span>${un ? '進入沙盒 ➔' : '未解鎖'}</span></div></div></div>`;
+  document.querySelectorAll('.lv').forEach(el => el.onclick = () => {
+    const id = el.dataset.id;
+    if (isUnlocked(id)) openLevel(id);
+    else el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 });
+  });
+  $('#teacherSw').classList.toggle('on', !!PROG.teacher);
+  updateBadges();
+}
+function updateBadges() {
+  $('#bdg1').classList.toggle('on', !!PROG.done.ch4);
+  $('#bdg2').classList.toggle('on', !!PROG.done.s4);
+  $('#bdg3').classList.toggle('on', ['s1', 's2', 's3', 's4'].every(k => PROG.done[k]));
+}
+$('#teacherSw').onclick = () => { PROG.teacher = !PROG.teacher; saveProg(); renderMap(); };
+$('#clearProg').onclick = () => { if (confirm('確定清除所有學習進度？')) { PROG.done = {}; saveProg(); renderMap(); } };
+
+/* =========================================================
+   彩紙 / 煙花
+   ========================================================= */
+const fx = $('#fx'), fctx = fx.getContext('2d');
+let FX = [];
+function resizeFx() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(n) {
+  const cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#facc15'];
+  for (let i = 0; i < n; i++) FX.push({ x: rand(0, innerWidth), y: rand(-200, -10), vx: rand(-60, 60), vy: rand(120, 320), r: rand(4, 9), rot: rand(0, 6), vr: rand(-8, 8), c: cols[i % cols.length], life: 5 });
+  if (S && S.level.fireworks) for (let k = 0; k < 6; k++) setTimeout(() => { const cx = rand(innerWidth * .2, innerWidth * .8), cy = rand(innerHeight * .15, innerHeight * .45); for (let i = 0; i < 70; i++) { const a = rand(0, 7), sp = rand(80, 280); FX.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3, rot: 0, vr: 0, c: cols[k % cols.length], life: 1.6, spark: true }); } tone(rand(300, 600), .3, 'triangle', .08); }, k * 450);
+}
+function fxStep(dt) {
+  if (!FX.length) { if (fxStep.dirty) { fctx.clearRect(0, 0, fx.width, fx.height); fxStep.dirty = false; } return; }
+  fxStep.dirty = true;
+  fctx.clearRect(0, 0, fx.width, fx.height);
+  for (const p of FX) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; if (p.spark) p.vy += 120 * dt;
+    fctx.save(); fctx.globalAlpha = clamp(p.life, 0, 1); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.fillStyle = p.c;
+    if (p.spark) { fctx.beginPath(); fctx.arc(0, 0, p.r, 0, 7); fctx.fill(); } else fctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+    fctx.restore();
+  }
+  FX = FX.filter(p => p.life > 0 && p.y < innerHeight + 40);
+}
+
+/* =========================================================
+   啟動
+   ========================================================= */
+$('#heroAvatars').innerHTML = LENS_SVG + BLOCKY_SVG;
+$('#npc1').innerHTML = LENS_SVG; $('#npc2').innerHTML = BLOCKY_SVG;
+$('#blockyAv').innerHTML = BLOCKY_SVG;
+R3.init();
+renderMap();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
